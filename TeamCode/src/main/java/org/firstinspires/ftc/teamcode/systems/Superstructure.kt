@@ -218,7 +218,7 @@ class Superstructure(
     fun resetAllianceAccordingPose(): Command {
         return ConditionalCommand(
             InstantCommand({ setPose(Pose(8.5, 8.2, Math.PI)) }),
-            InstantCommand({ setPose(Pose(133.0, 133.3, 0.0)) })
+            InstantCommand({ setPose(Pose(130.0, 133.3, 0.0)) })
         ) { alliance == Alliance.RED }
     }
 

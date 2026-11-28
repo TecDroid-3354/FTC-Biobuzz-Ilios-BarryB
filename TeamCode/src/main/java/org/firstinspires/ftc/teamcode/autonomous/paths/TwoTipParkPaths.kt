@@ -8,10 +8,10 @@ import org.firstinspires.ftc.teamcode.utils.Alliance
 import org.firstinspires.ftc.teamcode.utils.autonomous.MirroredPoseFactory
 
 class TwoTipParkPaths(alliance: Alliance): MirroredPoseFactory(AngleUnit.DEGREES, alliance) {
-
+    // Safety comment
     val start = poseFactory.of(58.0, 9.0, 180.0)
     private val point1 = poseFactory.of(15.0, 9.0, 180.0)
-    private val point2 = poseFactory.of(27.6239, 9.0, 180.0)
+    private val point2 = poseFactory.of(26.6239, 9.0, 180.0)
     private val point3 = poseFactory.of(15.0, 10.5, 180.0)
     private val point3Control1 = poseFactory.of(21.6981, 11.6807, 0.0)
     private val point3Segment1Start = poseFactory.of(15.0, 10.5, 180.0)
@@ -27,10 +27,10 @@ class TwoTipParkPaths(alliance: Alliance): MirroredPoseFactory(AngleUnit.DEGREES
     private val point5 = poseFactory.of(51.0, 113.0, 90.0)
     private val point6 = poseFactory.of(51.0, 126.29, 90.0)
     private val point7 = poseFactory.of(51.0, 118.0, 90.0)
-    private val point8 = poseFactory.of(51.0, 127.29, 90.0)
-    private val point9Start = poseFactory.of(51.0, 127.29, 90.0)
-    private val point9 = poseFactory.of(16.0, 120.0, 0.0)
-    private val point9Control1 = poseFactory.of(37.0, 120.0, 0.0)
+    private val point8 = poseFactory.of(51.0, 126.79, 90.0)
+    private val point9Start = poseFactory.of(51.0, 126.79, 90.0)
+    private val point9 = poseFactory.of(16.0, 100.0, 0.0)
+    private val point9Control1 = poseFactory.of(37.0, 100.0, 0.0)
 
     fun path1(): Path = line(start, point1).linear(start, point1)
 

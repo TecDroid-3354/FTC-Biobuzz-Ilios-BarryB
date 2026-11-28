@@ -60,6 +60,7 @@ open class AutonomousBuilder(private val alliance: Alliance): CommandOpMode() {
     // Executed after the play button is pressed
     override fun run() {
         robot.run()
+        robot.onEnd()
         robot.printTelemetry(robot.pTelemetry)
     }
 
