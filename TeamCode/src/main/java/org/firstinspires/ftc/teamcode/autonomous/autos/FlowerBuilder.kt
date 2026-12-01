@@ -7,7 +7,7 @@ import com.seattlesolvers.solverslib.command.InstantCommand
 import com.seattlesolvers.solverslib.command.WaitCommand
 import com.seattlesolvers.solverslib.gamepad.GamepadEx
 import org.firstinspires.ftc.teamcode.Robot
-import org.firstinspires.ftc.teamcode.autonomous.paths.OtherSidePaths
+import org.firstinspires.ftc.teamcode.autonomous.paths.FlowerPaths
 import org.firstinspires.ftc.teamcode.utils.Alliance
 
 /**
@@ -26,7 +26,7 @@ open class FlowerBuilder(private val alliance: Alliance): CommandOpMode() {
     private lateinit var controller: GamepadEx
     // Robot's declaration
     private lateinit var robot: Robot
-    private lateinit var paths: OtherSidePaths
+    private lateinit var paths: FlowerPaths
 
     // Autonomous command declaration
     private lateinit var autonomousCommand: SequentialCommandGroup
@@ -37,7 +37,7 @@ open class FlowerBuilder(private val alliance: Alliance): CommandOpMode() {
         controller = GamepadEx(gamepad1)
         robot = Robot(alliance, hardwareMap, controller, telemetry)
 
-        paths = OtherSidePaths(alliance)
+        paths = FlowerPaths(alliance)
 
         robot.initAuto(paths.start)
 
@@ -53,6 +53,7 @@ open class FlowerBuilder(private val alliance: Alliance): CommandOpMode() {
                     robot.superstructure.toggleAndIntakeSequence()
                 )
             ),
+            robot.superstructure.stopIntakeRollers(),
             robot.superstructure.setAutoScoringSequence(),
             robot.followPathCMD(paths.path2(), true, 1.0)
         )

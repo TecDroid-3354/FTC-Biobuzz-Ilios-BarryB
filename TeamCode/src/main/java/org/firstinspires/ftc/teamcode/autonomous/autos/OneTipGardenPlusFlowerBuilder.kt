@@ -44,17 +44,17 @@ open class OneTipGardenPlusFlowerBuilder(private val alliance: Alliance): Comman
             ),
             robot.superstructure.setIntakeIdle().withTimeout(1000),
             robot.followPathCMD(paths.path4(), true, 1.0),
-            robot.superstructure.setPresetScoringSequence(),
+            robot.superstructure.setAutoScoringSequence(),
             robot.followPathCMD(paths.path5(), false, 1.0),
-            robot.followPathCMD(paths.path6(), true, 1.0),
             ParallelDeadlineGroup(
-                WaitCommand(2000),
-                robot.followPathCMD(paths.path7(), true, 1.0),
+                WaitCommand(3500),
+                robot.followPathCMD(paths.path6(), true, 1.0),
                 robot.superstructure.setIntakeSequence()
             ),
+            robot.superstructure.stopIntakeRollers(),
             robot.superstructure.setAutoScoringSequence(),
-            robot.followPathCMD(paths.path8(), true, 1.0)
-            // double safety
+            robot.followPathCMD(paths.path7(), true, 1.0)
+            // Safety two
         )
     }
 

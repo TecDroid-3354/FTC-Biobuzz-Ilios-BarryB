@@ -18,15 +18,14 @@ class OneTipGardenPlusFlowerPaths(alliance: Alliance): MirroredPoseFactory(Angle
     private val point3Segment1End = poseFactory.of(14.5, 10.5, 200.0)
     private val point3Segment2Start = poseFactory.of(14.5, 10.5, 200.0)
     private val point3Segment2End = poseFactory.of(14.5, 10.5, 180.0)
-    private val point4 = poseFactory.of(58.0849, 10.5, 180.0)
-    private val point5Start = poseFactory.of(58.0849, 10.5, 180.0)
-    private val point5 = poseFactory.of(58.0, 39.7423, 90.0)
-    private val point6 = poseFactory.of(58.0, 108.4178, 90.0)
-    private val point7 = poseFactory.of(46.7299, 124.686, 90.0)
-    private val point7Control1 = poseFactory.of(48.2666, 114.9827, 0.0)
-    private val point8Start = poseFactory.of(46.7299, 124.686, 90.0)
-    private val point8 = poseFactory.of(13.7569, 97.6088, 0.0)
-    private val point8Control1 = poseFactory.of(43.1337, 97.472, 0.0)
+    private val point4 = poseFactory.of(60.0, 10.5, 180.0)
+    private val point5Start = poseFactory.of(60.0, 10.5, 180.0)
+    private val point5 = poseFactory.of(32.0494, 93.0231, 90.0)
+    private val point5Control1 = poseFactory.of(25.3919, 5.4394, 0.0)
+    private val point6 = poseFactory.of(46.7299, 126.69, 90.0)
+    private val point7Start = poseFactory.of(46.7299, 126.69, 90.0)
+    private val point7 = poseFactory.of(13.7569, 97.6088, 0.0)
+    private val point7Control1 = poseFactory.of(43.1337, 97.472, 0.0)
 
     fun path1(): Path = line(start, point1).linear(start, point1)
 
@@ -36,11 +35,9 @@ class OneTipGardenPlusFlowerPaths(alliance: Alliance): MirroredPoseFactory(Angle
 
     fun path4(): Path = line(point3, point4).constant(point4)
 
-    fun path5(): Path = line(point5Start, point5).linear(point5Start, point5)
+    fun path5(): Path = curve(point5Start, point5Control1, point5).linear(point5Start, point5)
 
-    fun path6(): Path = line(point5, point6).tangent()
+    fun path6(): Path = line(point5, point6).constant(point6)
 
-    fun path7(): Path = curve(point6, point7Control1, point7).constant(point7)
-
-    fun path8(): Path = curve(point8Start, point8Control1, point8).linear(point8Start, point8)
+    fun path7(): Path = curve(point7Start, point7Control1, point7).linear(point7Start, point7)
 }
