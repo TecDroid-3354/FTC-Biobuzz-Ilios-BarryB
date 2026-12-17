@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.subsystems.vision
 import org.firstinspires.ftc.teamcode.utils.units.Angle
 import org.firstinspires.ftc.teamcode.utils.units.Distance
 
-// TODO Before test validate these values
 object LimelightConstants {
 
     object Identification {
@@ -22,7 +21,7 @@ object LimelightConstants {
          * Added to the reported age of a frame (ms). Starts at 0. Tune it so that position fixes taken while the
          * turret/robot is rotating stop being biased in the direction of rotation (see tuning notes).
          */
-        const val LATENCY_CALIBRATION_MS = 42.5
+        const val LATENCY_CALIBRATION_MS = 42.0
     }
 
     object Mechanical {

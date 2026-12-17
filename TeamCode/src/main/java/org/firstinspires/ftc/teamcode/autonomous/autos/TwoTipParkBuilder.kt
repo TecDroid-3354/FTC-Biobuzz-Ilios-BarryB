@@ -31,7 +31,7 @@ open class TwoTipParkBuilder(private val alliance: Alliance): CommandOpMode() {
     override fun initialize() {
         super.reset()
         controller = GamepadEx(gamepad1)
-        robot = Robot(alliance, hardwareMap, controller, telemetry)
+        robot = Robot(alliance, hardwareMap, gamepad1, telemetry)
 
         paths = TwoTipParkPaths(alliance)
 

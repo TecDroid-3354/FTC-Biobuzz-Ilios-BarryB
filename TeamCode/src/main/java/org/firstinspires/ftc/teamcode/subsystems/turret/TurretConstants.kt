@@ -20,7 +20,7 @@ object TurretConstants {
 
         val TURRET_ENCODER_ANGLE_OFFSET = Angle.fromDegrees(0.0)
 
-        val turretServosRange = Angle.fromDegrees(-158.18)..Angle.fromDegrees(156.54)
+        val turretServosRange = Angle.fromDegrees(-180.0 + 19.96)..Angle.fromDegrees(180 - 24.218)
     }
 
     object Configuration {

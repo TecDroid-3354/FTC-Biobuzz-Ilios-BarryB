@@ -29,12 +29,9 @@ object FlywheelConstants {
 
 
     object Control {
-        /**
-         * Fraction of the feedforward applied alongside the bang-bang output.
-         * Slightly under 1.0 (WPILib recommends 0.9) so the feedforward alone never
-         * pushes the flywheel past the setpoint, letting bang-bang handle the final approach.
-         */
         const val BANG_BANG_BOOST = 0.005
+
+        val CONTROLLER_SWITCH_TOLERANCE = AngularVelocity.fromRpm(160.0)
 
         const val ALPHA = 0.4
     }

@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.constants
 
 import com.bylazar.configurables.annotations.Configurable
 import com.qualcomm.robotcore.hardware.PIDCoefficients
-import com.qualcomm.robotcore.hardware.PIDFCoefficients
 import com.seattlesolvers.solverslib.controller.wpilibcontroller.SimpleMotorFeedforward
 import org.firstinspires.ftc.teamcode.subsystems.indexer.IndexerConstants
 import org.firstinspires.ftc.teamcode.subsystems.intake.intakeRollers.IntakeRollersConstants
@@ -10,6 +9,8 @@ import org.firstinspires.ftc.teamcode.subsystems.shooter.flywheel.FlywheelConsta
 import org.firstinspires.ftc.teamcode.utils.units.Angle
 import org.firstinspires.ftc.teamcode.utils.units.AngularVelocity
 import org.firstinspires.ftc.teamcode.utils.units.Time
+
+val panelsMode = true
 
 object DriveMultipliers {
     const val FORWARD_VELOCITY_MULTIPLIER           : Double    = -1.0
@@ -21,7 +22,7 @@ object DriveMultipliers {
 
 // TODO edit tolerances if needed
 object SubsystemTolerances {
-    val FLYWHEEL_RPM_TOLERANCE = AngularVelocity.fromRpm(150.0)
+    val FLYWHEEL_RPM_TOLERANCE = AngularVelocity.fromRpm(60.0)
     val FLYWHEEL_HARD_STOP_ANGLE_TOLERANCE = Angle.fromDegrees(30.0)
     val HOOD_ANGLE_TOLERANCE = Angle.fromDegrees(1.0)
     val DROP_DOWN_ANGLE_TOLERANCE = Angle.fromDegrees(1.0)
@@ -35,9 +36,9 @@ object SubsystemTolerances {
 object SubsystemLimits {
     val INTAKE_ROLLERS_MAX_VELOCITY = AngularVelocity(6000.0 / IntakeRollersConstants.Mechanical.GEAR_RATIO)
     val DROP_DOWN_ANGLE_LIMITS = Angle.fromDegrees(0.0)..Angle.fromDegrees(90.0)
-    val FLYWHEEL_MAX_VELOCITY = AngularVelocity(0.0)..AngularVelocity(6000.0 / FlywheelConstants.Mechanical.GEAR_RATIO)
+    val FLYWHEEL_MAX_VELOCITY = AngularVelocity(0.0).rpm..AngularVelocity(6000.0 / FlywheelConstants.Mechanical.GEAR_RATIO).rpm
     val HOOD_ANGLE_LIMITS = Angle(0.0)..Angle.fromDegrees(25.0)
-    val TURRET_ANGLE_LIMITS = Angle.fromDegrees(-159.0)..Angle.fromDegrees(157.0)
+    val TURRET_ANGLE_LIMITS = Angle.fromDegrees(-180.0)..Angle.fromDegrees(180.0)
     val INDEXER_MAX_VELOCITY = AngularVelocity(6000.0 / IndexerConstants.Mechanical.GEAR_RATIO)
     val FLYWHEEL_HARD_STOP_LIMITS = Angle(0.0)..Angle.fromDegrees(180.0)
 }
@@ -45,8 +46,8 @@ object SubsystemLimits {
 // TODO Get actual target values
 object SubsystemPresetTargets {
     // Intake Rollers Preset RPM Targets //
-    val INTAKE_ROLLERS_PRESET_VELOCITY = 0.9
-    val INTAKE_ROLLERS_REVERSED_RPM = -0.15
+    val INTAKE_ROLLERS_PRESET_POWER = 0.9
+    val INTAKE_ROLLERS_REVERSED_POWER = -0.15
 
     // Intake Deploy Preset Angle Targets //
     val DROP_DOWN_FLOOR_ANGLE = Angle.fromDegrees(0.0)
@@ -67,10 +68,10 @@ object SubsystemPresetTargets {
     val TURRET_HOME_ANGLE = Angle.fromDegrees(180.0)
 
     // Indexer Preset RPM Targets //
-    val INDEXER_PRESET_SHOOTING_RPM = -0.79
+    val INDEXER_PRESET_SHOOTING_POWER = -0.79
     // Safety
-    val INDEXER_PRESET_IDLE_RPM = -0.45
-    val INDEXER_REVERSED_RPM = 0.08
+    val INDEXER_PRESET_IDLE_POWER = -0.45
+    val INDEXER_REVERSED_POWER = 0.08
 
     // Flywheel Hard Stop Preset Angle Targets //
     val FLYWHEEL_HARD_STOP_CLEARING_ANGLE = Angle.fromDegrees(180.0)
@@ -107,17 +108,13 @@ object SubsystemConfigurableTargets {
     @JvmField
     var FLYWHEEL_HARD_STOP_CONFIGURABLE_ANGLE = 0.0
 }
-
+// TODO Tune new gains
 @Configurable
 object SubsystemControlGains {
     // Mecanum Angle PID Controller //
     @JvmField
     var MECANUM_ANGLE_PID = PIDCoefficients(0.6, 0.0, 0.03)
 
-    // Shooter PID and Feedforward Configurables //
-    @JvmField
-    // P = -0.47 kV = -0.656 SP = -0.28
-    var FLYWHEEL_MOTOR_PID = PIDCoefficients(0.0025, 0.0, 0.0)
     @JvmField
     // 0.0001 Base FF
     var FLYWHEEL_MOTOR_FEEDFORWARD = SimpleMotorFeedforward(0.19878, 0.00032971, 0.0)

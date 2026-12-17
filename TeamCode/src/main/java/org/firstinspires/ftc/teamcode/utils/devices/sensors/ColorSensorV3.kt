@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.utils.sensors
+package org.firstinspires.ftc.teamcode.utils.devices.sensors
 
 import com.qualcomm.robotcore.hardware.HardwareMap
 import com.qualcomm.robotcore.hardware.NormalizedColorSensor

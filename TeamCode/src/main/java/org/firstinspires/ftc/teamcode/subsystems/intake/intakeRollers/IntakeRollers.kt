@@ -36,28 +36,28 @@ class IntakeRollers(private val hardwareMap: HardwareMap): SubsystemBase() {
     }
 
     /**
-     * Enables the rollers with the [SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_VELOCITY] value.
+     * Enables the rollers with the [SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_POWER] value.
      * @return a [Runnable] which enables the rollers at the given velocity.
      */
     fun enableIntakeRollersPresetVelocity(): Runnable {
         return {
-            intakeRollersTargetVelocity = SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_VELOCITY
+            intakeRollersTargetVelocity = SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_POWER
 
-            leadIntakeRollersMotor.setPower(SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_VELOCITY)
-            followerIntakeRollersMotor.setPower(-SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_VELOCITY)
+            leadIntakeRollersMotor.setPower(SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_POWER)
+            followerIntakeRollersMotor.setPower(-SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_POWER)
         }
     }
 
     /**
-     * Enables the rollers with the [SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_RPM] value.
+     * Enables the rollers with the [SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_POWER] value.
      * @return a [Runnable] which enables the rollers at the given velocity.
      */
     fun enableIntakeRollersReversedVelocity(): Runnable {
         return {
-            intakeRollersTargetVelocity = SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_RPM
+            intakeRollersTargetVelocity = SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_POWER
 
-            leadIntakeRollersMotor.setPower(SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_RPM)
-            followerIntakeRollersMotor.setPower(-SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_RPM)
+            leadIntakeRollersMotor.setPower(SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_POWER)
+            followerIntakeRollersMotor.setPower(-SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_POWER)
         }
     }
 

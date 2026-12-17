@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.constants.SubsystemPresetTargets
 import org.firstinspires.ftc.teamcode.constants.SubsystemTolerances
 import org.firstinspires.ftc.teamcode.utils.controllers.BangBangController
 import org.firstinspires.ftc.teamcode.utils.devices.OpMotorEx
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.CachedVoltageSensor
 import org.firstinspires.ftc.teamcode.utils.units.AngularVelocity
 import org.firstinspires.ftc.teamcode.utils.units.Distance
 import org.firstinspires.ftc.teamcode.utils.units.Time
@@ -22,23 +23,22 @@ import org.firstinspires.ftc.teamcode.utils.units.Voltage
 import java.util.function.Supplier
 import kotlin.math.abs
 
-class Flywheel(private val hardwareMap: HardwareMap, private val voltage: Supplier<Voltage>): SubsystemBase() {
+class Flywheel(private val hardwareMap: HardwareMap, private val voltageSensor: CachedVoltageSensor): SubsystemBase() {
 
     private lateinit var flywheelMotor: OpMotorEx
 
+    // ------ Useful variables ------ //
     private var flywheelTargetVelocity: AngularVelocity = SubsystemPresetTargets.FLYWHEEL_IDLE_RPM
-
     private var configurableFlywheelTargetVelocity: AngularVelocity = AngularVelocity(0.0)
-
     private var flywheelFilteredRPM: Double = 0.0
+    private var flywheelState: String = "Off"
 
+    // ------ Controllers ------ //
     private val bangBangController: BangBangController = BangBangController()
-
     private val flywheelFeedforward = FLYWHEEL_MOTOR_FEEDFORWARD
 
+    // ------ Debouncer ------ //
     private val atTargetDebouncer: Debouncer = Debouncer(0.06, Debouncer.DebounceType.Both)
-
-    private var kicking = false
 
     init {
         // Initialization code
@@ -47,40 +47,36 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltage: Suppli
 
     /** Runs every cycle */
     override fun periodic() {
-        // Update Feedforward
-//        if (flywheelController.p != FLYWHEEL_MOTOR_PID.p || flywheelController.i != FLYWHEEL_MOTOR_PID.i
-//            || flywheelController.d != FLYWHEEL_MOTOR_PID.d || flywheelController.f != FLYWHEEL_MOTOR_PID.f) {
-//            flywheelController.setPIDF(FLYWHEEL_MOTOR_PID.p, FLYWHEEL_MOTOR_PID.i, FLYWHEEL_MOTOR_PID.d, FLYWHEEL_MOTOR_PID.f)
-//        }
-
         // Update configurable velocity
         if (configurableFlywheelTargetVelocity.rpm.equals(SubsystemConfigurableTargets.FLYWHEEL_CONFIGURABLE_RPM).not()) {
             updateFlywheelConfigurableVelocity(SubsystemConfigurableTargets.FLYWHEEL_CONFIGURABLE_RPM)
         }
 
-        //
+        // Retrieve target and raw rpm. Then add the difference of both times a constant to the filtered rpm
         val targetRPM = flywheelTargetVelocity.rpm
         val rawVelocityRPM = flywheelMotor.getVelocity().get().rpm
+        // Update the filtered rpm.
         flywheelFilteredRPM += FlywheelConstants.Control.ALPHA * (rawVelocityRPM - flywheelFilteredRPM)
-        //
+        // Keep fresh the bang bang output and measurements to ensure a consistent atTarget detection
         val bangBangOutput = bangBangController.calculate(flywheelFilteredRPM, targetRPM)
 
-        if (abs(targetRPM - flywheelFilteredRPM) > SubsystemTolerances.FLYWHEEL_RPM_TOLERANCE.rpm && flywheelFilteredRPM < targetRPM) {
+        if (abs(targetRPM - flywheelFilteredRPM) > FlywheelConstants.Control.CONTROLLER_SWITCH_TOLERANCE.rpm && flywheelFilteredRPM < targetRPM) {
+            flywheelState = "Bang bang driven"
             flywheelMotor.setPower(bangBangOutput * 0.95)
-            // Safety
-        } else if (abs(targetRPM - flywheelFilteredRPM) <= SubsystemTolerances.FLYWHEEL_RPM_TOLERANCE.rpm) {
+        } else if (abs(targetRPM - flywheelFilteredRPM) <= FlywheelConstants.Control.CONTROLLER_SWITCH_TOLERANCE.rpm) {
+            flywheelState = "Feedforward driven"
             val feedforward = flywheelFeedforward.calculate(targetRPM)
             // Calculate voltage factor compensation
-            val voltageFactor = 12.0 / voltage.get().volts
 
-            val compensation = MathUtils.clamp((bangBangOutput * FlywheelConstants.Control.BANG_BANG_BOOST + feedforward) * voltageFactor, 0.0, 1.0)
+            // Calculate compensation
+            val compensation = MathUtils.clamp(feedforward * voltageSensor.getCompensationScalar(), 0.0, 1.0)
 
+            // Set power
             flywheelMotor.setPower(compensation)
         } else {
-            //flywheelController.reset()
+            flywheelState = "Off"
             flywheelMotor.setPower(0.0)
         }
-
     }
 
     /**
@@ -95,15 +91,11 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltage: Suppli
      * @return an [Runnable] which enables the flywheel at the given velocity.
      */
     fun setFlywheelIdleVelocity(): Runnable {
-        return {
-            flywheelTargetVelocity = SubsystemPresetTargets.FLYWHEEL_IDLE_RPM
-        }
+        return { flywheelTargetVelocity = SubsystemPresetTargets.FLYWHEEL_IDLE_RPM }
     }
 
     fun setFlywheelIdleAutoVelocity(): Runnable {
-        return {
-            flywheelTargetVelocity = SubsystemPresetTargets.FLYWHEEL_IDLE_AUTO_RPM
-        }
+        return { flywheelTargetVelocity = SubsystemPresetTargets.FLYWHEEL_IDLE_AUTO_RPM }
     }
 
     /**
@@ -111,9 +103,7 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltage: Suppli
      * @return an [Runnable] which enables the flywheel at the given velocity.
      */
     fun setFlywheelPresetShootingVelocity(): Runnable {
-        return {
-            flywheelTargetVelocity = SubsystemPresetTargets.FLYWHEEL_PRESET_SHOOTING_RPM
-        }
+        return { flywheelTargetVelocity = SubsystemPresetTargets.FLYWHEEL_PRESET_SHOOTING_RPM }
     }
 
     /**
@@ -121,9 +111,7 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltage: Suppli
      * @return an [Runnable] which enables the flywheel at the given velocity.
      */
     fun setFlywheelAutoPresetShootingVelocity(): Runnable {
-        return {
-            flywheelTargetVelocity = SubsystemPresetTargets.FLYWHEEL_PRESET_SHOOTING_AUTO_RPM
-        }
+        return { flywheelTargetVelocity = SubsystemPresetTargets.FLYWHEEL_PRESET_SHOOTING_AUTO_RPM }
     }
 
     /**
@@ -132,20 +120,18 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltage: Suppli
      */
     fun setFlywheelConfigurableVelocity(): Runnable {
         return {
-            val clampedVelocityRPM = MathUtils.clamp(configurableFlywheelTargetVelocity.rpm,
-                SubsystemLimits.FLYWHEEL_MAX_VELOCITY.start.rpm, SubsystemLimits.FLYWHEEL_MAX_VELOCITY.endInclusive.rpm)
+            val clampedVelocityRPM = configurableFlywheelTargetVelocity.rpm.coerceIn(SubsystemLimits.FLYWHEEL_MAX_VELOCITY)
             flywheelTargetVelocity = AngularVelocity.fromRpm(clampedVelocityRPM)
         }
     }
 
     /**
-     * Enables the flywheel at [flywheelCalculatedVelocity] and the [FlywheelConstants.Interpolation.SCORING_HIVE_INTERPOLATED_LUT].
+     * Enables the flywheel at [flywheelCalculatedVelocityRPM] and the [FlywheelConstants.Interpolation.SCORING_HIVE_INTERPOLATED_LUT].
      * @return a [Runnable] that enables the flywheel with the calculated velocity.
      */
-    private fun setFlywheelCalculatedScoringVelocity(flywheelCalculatedVelocity: AngularVelocity): Runnable {
+    private fun setFlywheelCalculatedScoringRPM(flywheelCalculatedVelocityRPM: Double): Runnable {
         return {
-            val clampedVelocityRPM = MathUtils.clamp(flywheelCalculatedVelocity.rpm,
-                SubsystemLimits.FLYWHEEL_MAX_VELOCITY.start.rpm, SubsystemLimits.FLYWHEEL_MAX_VELOCITY.endInclusive.rpm)
+            val clampedVelocityRPM = flywheelCalculatedVelocityRPM.coerceIn(SubsystemLimits.FLYWHEEL_MAX_VELOCITY)
             flywheelTargetVelocity = AngularVelocity.fromRpm(clampedVelocityRPM)
         }
     }
@@ -157,8 +143,8 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltage: Suppli
      */
     fun setFlywheelCalculatedScoringVelocity(flywheelDistanceToTarget: Supplier<Distance>): Command {
         return RunCommand({
-            val flywheelCalculatedVelocity = getCalculatedHiveScoringVelocity(flywheelDistanceToTarget.get())
-            setFlywheelCalculatedScoringVelocity(flywheelCalculatedVelocity).run()
+            val flywheelCalculatedVelocity = getCalculatedHiveScoringVelocityRPM(flywheelDistanceToTarget.get())
+            setFlywheelCalculatedScoringRPM(flywheelCalculatedVelocity).run()
         }, this)
     }
 
@@ -176,11 +162,11 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltage: Suppli
      * Calculate the HIVE Scoring [Flywheel] target [AngularVelocity] based on the distance to its target
      * And making use of [FlywheelConstants.StoredPolynomials.scoringPolynomial].
      */
-    private fun getCalculatedHiveScoringVelocity(flywheelDistanceToTarget: Distance): AngularVelocity {
+    private fun getCalculatedHiveScoringVelocityRPM(flywheelDistanceToTarget: Distance): Double {
         val distanceInMeters = flywheelDistanceToTarget.meters
         val calculatedRPMs = FlywheelConstants.Interpolation.SCORING_HIVE_INTERPOLATED_LUT.get(distanceInMeters)
 
-        return AngularVelocity.fromRpm(calculatedRPMs)
+        return calculatedRPMs
     }
 
     /**
@@ -213,6 +199,7 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltage: Suppli
         telemetry.addData("Flywheel Lead Motor Connected", flywheelMotor.getIsConnected().asBoolean)
         telemetry.addData("Flywheel Target Velocity RPM", flywheelTargetVelocity.rpm)
         telemetry.addData("Flywheel Velocity RPM", flywheelFilteredRPM)
+        telemetry.addData("Flywheel State", flywheelState)
         telemetry.addData("At target", getIsAtTarget())
     }
 

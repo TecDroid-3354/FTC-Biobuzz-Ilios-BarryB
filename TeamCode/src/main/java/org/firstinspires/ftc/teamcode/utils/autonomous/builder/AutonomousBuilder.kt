@@ -36,7 +36,7 @@ open class AutonomousBuilder(private val alliance: Alliance): CommandOpMode() {
     override fun initialize() {
         super.reset()
         controller = GamepadEx(gamepad1)
-        robot = Robot(alliance, hardwareMap, controller, telemetry)
+        robot = Robot(alliance, hardwareMap, gamepad1, telemetry)
         // TODO Initialize the instance of your org.firstinspires.ftc.teamcode.autonomous.paths.examplePaths.Paths class
 
         // TODO Set starting pose based on the autonomous to follow. Replace the empty Pose.

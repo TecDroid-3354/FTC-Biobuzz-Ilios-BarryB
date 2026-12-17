@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode
 
+import com.bylazar.gamepad.PanelsGamepad
+import com.bylazar.panels.Panels
 import com.pedropathing.math.Pose
 import com.seattlesolvers.solverslib.command.CommandOpMode
 import com.seattlesolvers.solverslib.gamepad.GamepadEx
@@ -8,7 +10,6 @@ import org.firstinspires.ftc.teamcode.utils.autonomous.PoseStorage
 import org.firstinspires.ftc.teamcode.utils.panels.PanelsFieldDrawer
 
 open class TeleOpMode(val alliance: Alliance): CommandOpMode() {
-    lateinit var controller: GamepadEx
     lateinit var robot: Robot
     private lateinit var fieldDrawer: PanelsFieldDrawer
 
@@ -18,8 +19,7 @@ open class TeleOpMode(val alliance: Alliance): CommandOpMode() {
         telemetry.addData("Loaded Auto Pose", PoseStorage.autonomousEndPose)
         telemetry.update()
 
-        controller = GamepadEx(gamepad1)
-        robot = Robot(alliance, hardwareMap, controller, telemetry)
+        robot = Robot(alliance, hardwareMap, gamepad1, telemetry)
 
         val startPose = PoseStorage.autonomousEndPose ?: Pose(1.0, 0.0, 0.0)
         robot.initTeleOp(startPose)
@@ -39,7 +39,7 @@ open class TeleOpMode(val alliance: Alliance): CommandOpMode() {
     override fun run() {
         robot.run()
         robot.printTelemetry(robot.pTelemetry)
-        fieldDrawer.update(robot.superstructure.follower)
+        fieldDrawer.update(robot.superstructure.robotPose)
     }
 
     override fun end() {}

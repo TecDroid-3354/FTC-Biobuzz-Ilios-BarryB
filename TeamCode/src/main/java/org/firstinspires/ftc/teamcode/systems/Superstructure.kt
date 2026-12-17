@@ -40,9 +40,11 @@ import org.firstinspires.ftc.teamcode.subsystems.shooter.flywheelHardStop.Flywhe
 import org.firstinspires.ftc.teamcode.subsystems.shooter.hood.Hood
 import org.firstinspires.ftc.teamcode.subsystems.turret.Turret
 import org.firstinspires.ftc.teamcode.subsystems.vision.Limelight
+import org.firstinspires.ftc.teamcode.systems.commands.DriveFollowingDriverInput
 import org.firstinspires.ftc.teamcode.systems.commands.IntakedexOnCurrentDetection
 import org.firstinspires.ftc.teamcode.utils.Alliance
 import org.firstinspires.ftc.teamcode.utils.autonomous.PoseStorage
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.CachedVoltageSensor
 import org.firstinspires.ftc.teamcode.utils.extensions.InstantCommand
 import org.firstinspires.ftc.teamcode.utils.extensions.onFalse
 import org.firstinspires.ftc.teamcode.utils.extensions.rumble
@@ -54,6 +56,7 @@ import org.firstinspires.ftc.teamcode.utils.units.Distance
 import org.firstinspires.ftc.teamcode.utils.units.LinearVelocity
 import org.firstinspires.ftc.teamcode.utils.units.Voltage
 import java.util.function.BooleanSupplier
+import java.util.function.DoubleSupplier
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -62,7 +65,7 @@ class Superstructure(
     private val controller: GamepadEx,
     private val alliance: Alliance,
     private val telemetryM: TelemetryManager,
-    private val voltageSensor: VoltageSensor
+    private val voltageSensor: CachedVoltageSensor
 ): SubsystemBase() {
 
     // ------------------------------------------ //
@@ -80,10 +83,11 @@ class Superstructure(
     private lateinit var flywheelHardStop: FlywheelHardStop
     private lateinit var limelight: Limelight
 
+    var robotPose: Pose = Pose(0.0, 0.0, 0.0)
+    var robotToTurretPose: Pose2d = Pose2d()
     // ---------------------------------------------------------------- //
     // - Useful variables (Velocities, distances and dynamic targets) - //
     // ---------------------------------------------------------------- //
-    var robotToTurretPose: Pose2d = Pose2d()
     private var robotZone = PolygonZone(RobotDimensions.ROBOT_WIDTH.inches, RobotDimensions.ROBOT_LENGTH.inches)
     private var turretDistanceToTarget: Distance = Distance(0.0)
     private var robotRadialVelocityToTarget: LinearVelocity = LinearVelocity(0.0)
@@ -102,12 +106,12 @@ class Superstructure(
         follower = Constants.createFollower(hardwareMap)
         //Turret Initialization
         turret = Turret(hardwareMap)
-        // Pose Estimator Intialization
+        // Pose Estimator intialization
         poseEstimator = PoseEstimator(
             LocalizationConstants.mount, LocalizationConstants.biobuzzAprilTagDynamicMap, LocalizationConstants.estimatorConfig
         )
         // Mecanum Initialization
-        mecanum = Mecanum(follower, controller, alliance)//, poseEstimator) { turret.getTurretAbsoluteAngle() }
+        mecanum = Mecanum(follower, controller, alliance, poseEstimator) { turret.getTurretAbsoluteAngle() }
         // Flower Dropdown Initialization
         flowerDropDown = FlowerDropDown(hardwareMap)
         // Intake Rollers Initialization
@@ -117,7 +121,7 @@ class Superstructure(
         // Hood Initialization
         hood = Hood(hardwareMap)
         // Flywheel Initialization
-        flywheel = Flywheel(hardwareMap) { Voltage.fromVolts(voltageSensor.voltage) }
+        flywheel = Flywheel(hardwareMap, voltageSensor)
         // Flywheel hard stop initialization
         flywheelHardStop = FlywheelHardStop(hardwareMap)
         // Limelight initialization
@@ -125,17 +129,17 @@ class Superstructure(
     }
 
     override fun periodic() {
-        val currentPose = mecanum.getPose()
-        val poseX = currentPose.x()
-        val poseY = currentPose.y()
-        val poseHeading = currentPose.heading()
+        robotPose = mecanum.getPose()
+        val poseX = robotPose.x()
+        val poseY = robotPose.y()
+        val poseHeading = robotPose.heading()
 
         // Updates robot zone position
         robotZone.setPosition(poseX, poseY)
         robotZone.rotation = poseHeading
 
         // Updates the robot to turret pose by retrieving the Mecanum's pose and transforming it by the Turret Transform2d
-        robotToTurretPose = currentPose.toPose2d().transformBy(RobotTransformations.ROBOT_TO_TURRET_2D)
+        robotToTurretPose = robotPose.toPose2d().transformBy(RobotTransformations.ROBOT_TO_TURRET_2D)
 
         turretTarget = when (alliance) {
             Alliance.RED -> getRedTurretTarget()
@@ -146,6 +150,7 @@ class Superstructure(
             Alliance.RED -> getRedScoringTarget()
             Alliance.BLUE -> getBlueScoringTarget()
         }
+
         val targetX = scoringTarget.x()
         val targetY = scoringTarget.y()
 
@@ -184,8 +189,8 @@ class Superstructure(
     /**
      * Sets the [Mecanum] default command.
      */
-    fun setDriveDefaultCommand() {
-        mecanum.defaultCommand = mecanum.driveFollowingDriverInput()
+    fun setDriveDefaultCommand(leftY: DoubleSupplier, leftX: DoubleSupplier, rightX: DoubleSupplier) {
+        mecanum.defaultCommand = DriveFollowingDriverInput(mecanum, leftY, leftX, rightX)
     }
 
     /**
@@ -193,10 +198,11 @@ class Superstructure(
      * by [DriveMultipliers.CONTROLLER_SOTM_ANGULAR_MULTIPLIER] for angular movement.
      * Called for shooting on the move.
      */
-    fun setDriveSOTMCommand(): Command {
-        return mecanum.driveFollowingScaledDriverInput(
-            DriveMultipliers.CONTROLLER_SOTM_LINEAR_MULTIPLIER,
-            DriveMultipliers.CONTROLLER_SOTM_ANGULAR_MULTIPLIER
+    fun setDriveSOTMCommand(leftY: DoubleSupplier, leftX: DoubleSupplier, rightX: DoubleSupplier): Command {
+        return DriveFollowingDriverInput(mecanum,
+            { leftY.asDouble * DriveMultipliers.CONTROLLER_SOTM_LINEAR_MULTIPLIER },
+            { leftX.asDouble * DriveMultipliers.CONTROLLER_SOTM_ANGULAR_MULTIPLIER },
+            { rightX.asDouble * DriveMultipliers.CONTROLLER_SOTM_ANGULAR_MULTIPLIER }
         )
     }
 
@@ -307,57 +313,85 @@ class Superstructure(
     fun setScoringSequence(): Command {
         return setIndexerReversedPreset().andThen(
             ParallelCommandGroup(
-                setDriveSOTMCommand(),
+                setDriveSOTMCommand(
+                    { controller.leftY },
+                    { controller.leftX },
+                    { controller.rightX }
+                ),
                 setFlywheelCalculatedVelocity(),
                 toggleFlywheelEnabled(),
                 setHoodCalculatedAngle(),
                 WaitCommand(1000)
                     .andThen(stopIndexer())
                     .andThen(WaitUntilCommand { isFlywheelAtTarget() }
-                    .andThen(
-                        ParallelCommandGroup(
-                            clearPathToFlywheel(),
-                            setIndexerShootingPreset(),
-                            setIntakeRollersFloorVelocity()
+                        .andThen(
+                            ParallelCommandGroup(
+                                clearPathToFlywheel(),
+                                setIndexerShootingPreset(),
+                                setIntakeRollersFloorVelocity()
+                            )
                         )
+                        .andThen(WaitCommand(500))
+                        .andThen(stopIntakeRollers())
                     )
-                    .andThen(WaitCommand(500))
-                    .andThen(stopIntakeRollers())
-                )
             )
         )
     }
 
     fun setConfigurableScoringSequence(): Command {
-        return setIndexerReversedPreset().andThen(ParallelCommandGroup(
-            setFlywheelConfigurableControl(),
-            toggleFlywheelEnabled(),
-            setHoodConfigurableControl(),
-            WaitCommand(1000).andThen(stopIndexer()).andThen(
-                WaitUntilCommand { isFlywheelAtTarget() }
-                    .andThen(clearPathToFlywheel()
-                        .alongWith(setIndexerShootingPreset())
-                        .alongWith(setIntakeRollersFloorVelocity())
+        return setIndexerReversedPreset().andThen(
+            ParallelCommandGroup(
+                setDriveSOTMCommand(
+                    { controller.leftY },
+                    { controller.leftX },
+                    { controller.rightX }
+                ),
+                setFlywheelConfigurableControl(),
+                toggleFlywheelEnabled(),
+                setHoodConfigurableControl(),
+                WaitCommand(1000)
+                    .andThen(stopIndexer())
+                    .andThen(WaitUntilCommand { isFlywheelAtTarget() }
+                        .andThen(
+                            ParallelCommandGroup(
+                                clearPathToFlywheel(),
+                                setIndexerShootingPreset(),
+                                setIntakeRollersFloorVelocity()
+                            )
+                        )
+                        .andThen(WaitCommand(500))
+                        .andThen(stopIntakeRollers())
                     )
-                    .andThen(WaitCommand(500))
-                    .andThen(stopIntakeRollers())
-            )))
+            )
+        )
     }
 
     fun setPresetScoringSequence(): Command {
-        return setIndexerReversedPreset().andThen(ParallelCommandGroup(
-            setFlywheelPresetShootingVelocity(),
-            toggleFlywheelEnabled(),
-            setHoodPresetAngle(),
-            WaitCommand(1000).andThen(stopIndexer()).andThen(
-                WaitUntilCommand { isFlywheelAtTarget() }
-                    .andThen(clearPathToFlywheel()
-                        .alongWith(setIndexerShootingPreset())
-                        .alongWith(setIntakeRollersFloorVelocity())
+        return setIndexerReversedPreset().andThen(
+            ParallelCommandGroup(
+                setDriveSOTMCommand(
+                    { controller.leftY },
+                    { controller.leftX },
+                    { controller.rightX }
+                ),
+                setFlywheelPresetShootingVelocity(),
+                toggleFlywheelEnabled(),
+                setHoodPresetAngle(),
+                WaitCommand(1000)
+                    .andThen(stopIndexer())
+                    .andThen(WaitUntilCommand { isFlywheelAtTarget() }
+                        .andThen(
+                            ParallelCommandGroup(
+                                clearPathToFlywheel(),
+                                setIndexerShootingPreset(),
+                                setIntakeRollersFloorVelocity()
+                            )
+                        )
+                        .andThen(WaitCommand(500))
+                        .andThen(stopIntakeRollers())
                     )
-                    .andThen(WaitCommand(500))
-                    .andThen(stopIntakeRollers())
-            )))
+            )
+        )
     }
 
     fun setAutoScoringSequence(): Command {
@@ -386,6 +420,7 @@ class Superstructure(
      */
     fun stopShootingSequence(): Command {
         return ParallelCommandGroup(
+            pauseLimelight(),
             setFlywheelIdleVelocity(),
             toggleFlywheelEnabled(),
             setHoodHomeAngle(),
@@ -728,6 +763,18 @@ class Superstructure(
     }
 
     // --------------- ----- -------- --------------- //
+    // ------------ LIMELIGHT COMMANDS -------------- //
+    // --------------- ----- -------- --------------- //
+
+    fun startLimelight(): Command {
+        return limelight.start().InstantCommand(limelight)
+    }
+
+    fun pauseLimelight(): Command {
+        return limelight.pause().InstantCommand(limelight)
+    }
+
+    // --------------- ----- -------- --------------- //
     // -------------- OP MODE RUNNABLE -------------- //
     // --------------- ----- -------- --------------- //
 
@@ -788,6 +835,9 @@ class Superstructure(
         telemetryM.addData("Target X", scoringTarget.x())
         telemetryM.addData("Target Y", scoringTarget.y())
         telemetryM.addData("Distance to target", turretDistanceToTarget.meters)
+        telemetryM.addData("Accepted tags", poseEstimator.stats.acceptedTags)
+        telemetryM.addData("Ambiguous tags", poseEstimator.stats.ambiguousTags)
+        telemetryM.addData("Fast turn tags", poseEstimator.stats.fastTurnFrames)
         PoseStorage.autonomousEndPose?.let { telemetryM.addData("End Pose", it) }
     }
 }

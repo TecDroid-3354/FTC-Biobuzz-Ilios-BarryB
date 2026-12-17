@@ -97,31 +97,23 @@ class Mecanum(
      * The axis get multiplied by each [MecanumConstants.Control] Multiplier and its respective alliance multiplier.
      * @return a [RunCommand] which set the [Follower]'s TeleOp drive to the [controller]'s axis.
      */
-    fun driveFollowingScaledDriverInput(driveScalar: Double, headingScalar: Double): Command {
-        return RunCommand({
-            val fieldCentricDrive = ManualDrive.fieldCentric(
-                controller.leftY * DriveMultipliers.FORWARD_VELOCITY_MULTIPLIER * alliance.multiplier * driveScalar,
-                controller.leftX * DriveMultipliers.LATERAL_VELOCITY_MULTIPLIER * alliance.multiplier * driveScalar,
-                -controller.rightX * DriveMultipliers.TURN_VELOCITY_MULTIPLIER * headingScalar,
-                follower.pose().heading()
-            )
+    fun driveFollowingDriverInput(leftY: Double, leftX: Double, rightX: Double) {
+        val fieldCentricDrive = ManualDrive.fieldCentric(
+            leftY * DriveMultipliers.FORWARD_VELOCITY_MULTIPLIER * alliance.multiplier,
+            leftX * DriveMultipliers.LATERAL_VELOCITY_MULTIPLIER * alliance.multiplier,
+            -rightX * DriveMultipliers.TURN_VELOCITY_MULTIPLIER,
+            follower.pose().heading()
+        )
 
-            follower.manual(fieldCentricDrive)
-        })
-            .addRequirements(this)
+        follower.manual(fieldCentricDrive)
     }
 
-    fun driveFollowingDriverInput(): Command {
-        return driveFollowingScaledDriverInput(1.0, 1.0)
-    }
-
-    fun driveFieldRelativeScaled(driveScalar: Optional<Double>): Command {
-        return RunCommand({
+    fun driveFieldRelative(leftY: Double, leftX: Double) {
             // Calculate angle from joystick
             val angleFromJoystick = getAngleFromJoystick(controller.rightX, controller.rightY)
             // Store drive powers, turn is left at zero as ManualDrive.headingLock will calculate it.
-            val forward = controller.leftX * DriveMultipliers.FORWARD_VELOCITY_MULTIPLIER * alliance.multiplier * driveScalar.orElse(1.0)
-            val strafe = controller.leftY * DriveMultipliers.LATERAL_VELOCITY_MULTIPLIER * alliance.multiplier * driveScalar.orElse(1.0)
+            val forward = leftX * DriveMultipliers.FORWARD_VELOCITY_MULTIPLIER * alliance.multiplier
+            val strafe = leftY * DriveMultipliers.LATERAL_VELOCITY_MULTIPLIER * alliance.multiplier
 
             val drivePowers = DrivePowers(forward, strafe, 0.0)
 
@@ -133,12 +125,6 @@ class Mecanum(
             val fieldRelativePowers = ManualDrive.fieldCentric(forward, strafe, headingLockPower.turn(), follower.pose().heading())
             // Drive manually using the headingLockPowers
             follower.manual(fieldRelativePowers)
-        })
-            .addRequirements(this)
-    }
-
-    fun driveFieldRelative(): Command {
-        return driveFieldRelativeScaled(Optional.empty())
     }
 
     private fun getAngleFromJoystick(x: Double, y: Double): Angle {

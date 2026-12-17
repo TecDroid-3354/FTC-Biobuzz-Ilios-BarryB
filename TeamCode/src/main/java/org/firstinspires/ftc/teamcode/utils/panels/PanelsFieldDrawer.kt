@@ -6,6 +6,7 @@ import com.bylazar.field.Style
 import com.pedropathing.follower.Follower
 import com.pedropathing.math.Pose
 import com.pedropathing.paths.Path
+import org.firstinspires.ftc.teamcode.constants.LocalizationConstants
 import org.firstinspires.ftc.teamcode.constants.RobotDimensions
 import java.lang.reflect.Method
 import kotlin.math.atan2
@@ -85,7 +86,7 @@ class PanelsFieldDrawer(val config: Config = Config()) {
 
     /** Call once from OpMode initialize(). Safe to call again. */
     fun init(): PanelsFieldDrawer {
-        field.setOffsets(PanelsField.presets.PEDRO_PATHING)
+        field.setOffsets(LocalizationConstants.PEDRO_PATHING_CENTERED)
         initialized = true
         return this
     }

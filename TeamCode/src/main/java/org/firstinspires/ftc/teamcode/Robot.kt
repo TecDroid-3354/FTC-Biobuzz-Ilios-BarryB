@@ -1,20 +1,25 @@
 package org.firstinspires.ftc.teamcode
 
+import com.bylazar.gamepad.PanelsGamepad
 import com.bylazar.telemetry.TelemetryManager
 import com.pedropathing.math.Pose
 import com.pedropathing.paths.Path
+import com.qualcomm.robotcore.hardware.Gamepad
 import com.qualcomm.robotcore.hardware.HardwareMap
 import com.qualcomm.robotcore.hardware.VoltageSensor
 import com.seattlesolvers.solverslib.command.Command
 import com.seattlesolvers.solverslib.command.InstantCommand
+import com.seattlesolvers.solverslib.command.button.Trigger
 import com.seattlesolvers.solverslib.controller.wpilibcontroller.SimpleMotorFeedforward
 import com.seattlesolvers.solverslib.gamepad.GamepadEx
 import org.firstinspires.ftc.robotcore.external.Telemetry
 import org.firstinspires.ftc.teamcode.constants.SubsystemControlGains
+import org.firstinspires.ftc.teamcode.constants.panelsMode
 import org.firstinspires.ftc.teamcode.systems.Superstructure
 import org.firstinspires.ftc.teamcode.utils.Alliance
 import org.firstinspires.ftc.teamcode.utils.TecDroidRobot
 import org.firstinspires.ftc.teamcode.utils.autonomous.PoseStorage
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.CachedVoltageSensor
 import org.firstinspires.ftc.teamcode.utils.extensions.circle
 import org.firstinspires.ftc.teamcode.utils.extensions.cross
 import org.firstinspires.ftc.teamcode.utils.extensions.dpadDown
@@ -36,16 +41,21 @@ import org.firstinspires.ftc.teamcode.utils.units.Voltage
 class Robot(
     alliance: Alliance,
     hardwareMap: HardwareMap,
-    private val controller: GamepadEx,
+    private val gamepad1: Gamepad,
     private val telemetry: Telemetry
 ): TecDroidRobot(hardwareMap) {
 
     /* Superstructure Declaration */
     var superstructure: Superstructure
 
-    private val batterySensor: VoltageSensor = hardwareMap.voltageSensor.iterator().next()
+    private var controller: GamepadEx
+
+    private var panelsGamePad = PanelsGamepad.firstManager
+
+    private val batterySensor: CachedVoltageSensor = CachedVoltageSensor(hardwareMap)
 
     init {
+        controller = GamepadEx(gamepad1)
         superstructure = Superstructure(hardwareMap, controller, alliance, pTelemetry, batterySensor)
     }
 
@@ -59,7 +69,6 @@ class Robot(
      */
     override fun initAuto(startingPose: Pose) {
         superstructure.setTurretDefaultCommand()
-        superstructure.setFlywheelIdleVelocity().schedule()
         superstructure.setPose(startingPose)
     }
 
@@ -69,15 +78,17 @@ class Robot(
     /**
      * Runs once before the main loop of the robot [loop]
      */
-    override fun preTeleOp() {
-        //superstructure.preTeleop().run()
-    }
+    override fun preTeleOp() {}
 
     /* Initialize your teleop controller commands here */
     // Robot.kt
     override fun initTeleOp(autoEndPose: Pose) {
         superstructure.setPose(autoEndPose)
-        superstructure.setDriveDefaultCommand()
+        superstructure.setDriveDefaultCommand(
+            { if (panelsMode) -panelsGamePad.leftStickY else controller.leftY },
+            { if (panelsMode) panelsGamePad.leftStickX else controller.leftX },
+            { if (panelsMode) panelsGamePad.rightStickX else controller.rightX },
+        )
         superstructure.setTurretDefaultCommand()
 
         // Configure Control Bindings
@@ -87,7 +98,23 @@ class Robot(
     /**
      * Runs periodically, useful for updating variables or configurables.
      */
-    override fun loop() {}
+    override fun loop() {
+        if (panelsMode) {
+            panelsGamePad.asCombinedFTCGamepad(gamepad1)
+
+            if (panelsGamePad.options) {
+                superstructure.resetAllianceAccordingPose().schedule()
+            }
+
+            if (panelsGamePad.triangle) {
+                superstructure.toggleDropDownBehavior().schedule()
+            }
+
+            if (panelsGamePad.dpadUp) {
+                superstructure.toggleFlywheelEnabled().schedule()
+            }
+        }
+    }
 
     /**
      * Runs once on the end of OpModes.
@@ -101,7 +128,9 @@ class Robot(
      */
     override fun printTelemetry(telemetryManager: TelemetryManager) {
         // Add here your telemetry. telemetryManager.addData("Name", variable)
-        superstructure.logFlywheel()
+        //superstructure.logFlywheel()
+        //superstructure.logTurret()
+        superstructure.logOdometry()
         telemetryManager.update()
     }
 
@@ -114,31 +143,49 @@ class Robot(
      * Write here your controller.button() commands.
      */
     override fun configureBindings() {
-        controller.start()
-            .onTrue(superstructure.resetAllianceAccordingPose())
 
-        controller.dpadRight()
-            .whileTrue(superstructure.driveToRightPark())
+        if (panelsMode) {
+            Trigger { panelsGamePad.r1 }
+                .whileTrue(superstructure.setIntakeSequence())
+                .onFalse(superstructure.setIntakeIdle())
 
-        controller.dpadLeft()
-            .whileTrue(superstructure.driveToLeftPark())
+            Trigger { panelsGamePad.r2 > 0.5 }
+                .onTrue(superstructure.setScoringSequence())
+                .onFalse(superstructure.stopShootingSequence())
 
-        controller.dpadUp()
-            .onTrue(superstructure.toggleFlywheelEnabled())
+            Trigger { panelsGamePad.l2 > 0.5 }
+                .onTrue(superstructure.setPresetScoringSequence())
+                .onFalse(superstructure.stopShootingSequence())
 
-        controller.triangle()
-            .onTrue(superstructure.toggleDropDownBehavior())
+            Trigger { panelsGamePad.circle }
+                .onTrue(superstructure.setTurretConfigurableAngle())
+        } else {
+            controller.start()
+                .onTrue(superstructure.resetAllianceAccordingPose())
 
-        controller.rightBumper()
-            .whileTrue(superstructure.setIntakeSequence())
-            .onFalse(superstructure.setIntakeIdle())
+            controller.dpadRight()
+                .whileTrue(superstructure.driveToRightPark())
 
-        controller.rightTrigger()
-            .onTrue(superstructure.setScoringSequence())//.alongWith(superstructure.setControllerRumbleRepeated()))
-            .onFalse(superstructure.stopShootingSequence())//.alongWith(superstructure.stopControllerRumble()))
+            controller.dpadLeft()
+                .whileTrue(superstructure.driveToLeftPark())
 
-        controller.leftTrigger()
-            .onTrue(superstructure.setPresetScoringSequence())//.alongWith(superstructure.setControllerRumbleRepeated()))
-            .onFalse(superstructure.stopShootingSequence())
+            controller.dpadUp()
+                .onTrue(superstructure.toggleFlywheelEnabled())
+
+            controller.triangle()
+                .onTrue(superstructure.toggleDropDownBehavior())
+
+            controller.rightBumper()
+                .whileTrue(superstructure.setIntakeSequence())
+                .onFalse(superstructure.setIntakeIdle())
+
+            controller.rightTrigger()
+                .onTrue(superstructure.setScoringSequence())//.alongWith(superstructure.setControllerRumbleRepeated()))
+                .onFalse(superstructure.stopShootingSequence())//.alongWith(superstructure.stopControllerRumble()))
+
+            controller.leftTrigger()
+                .onTrue(superstructure.setPresetScoringSequence())//.alongWith(superstructure.setControllerRumbleRepeated()))
+                .onFalse(superstructure.stopShootingSequence())
+        }
     }
 }

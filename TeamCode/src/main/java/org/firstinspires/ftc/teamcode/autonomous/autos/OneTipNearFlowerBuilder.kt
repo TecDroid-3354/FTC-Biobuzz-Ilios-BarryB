@@ -37,7 +37,7 @@ open class OneTipNearFlowerBuilder(private val alliance: Alliance): CommandOpMod
     override fun initialize() {
         super.reset()
         controller = GamepadEx(gamepad1)
-        robot = Robot(alliance, hardwareMap, controller, telemetry)
+        robot = Robot(alliance, hardwareMap, gamepad1, telemetry)
 
         paths = OneTipNearFlowerPaths(alliance)
 

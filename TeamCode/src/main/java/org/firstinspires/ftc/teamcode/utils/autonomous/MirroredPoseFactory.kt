@@ -20,6 +20,6 @@ abstract class MirroredPoseFactory(unit: AngleUnit, alliance: Alliance) {
         } else { PoseFactory.degrees() }
         AngleUnit.RADIANS -> if (alliance == Alliance.BLUE) {
             PoseFactory.radians().mirrorY(70.75).mirrorX(70.75)
-        } else { PoseFactory.degrees() }
+        } else { PoseFactory.radians() }
     }
 }

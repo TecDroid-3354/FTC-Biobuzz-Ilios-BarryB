@@ -37,6 +37,6 @@ abstract class TecDroidRobot(private val hardwareMap: HardwareMap): Robot() {
         CommandScheduler.getInstance().run()
         //OpMotorEx.updateAll()
         //OpServoEx.updateAll()
-        //loop()
+        loop()
     }
 }

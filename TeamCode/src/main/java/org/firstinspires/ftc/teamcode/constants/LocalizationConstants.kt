@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.constants
 
+import com.bylazar.field.CanvasRotation
+import com.bylazar.field.FieldPresetParams
 import org.firstinspires.ftc.teamcode.systems.TurretCameraMount
 import org.firstinspires.ftc.teamcode.utils.localization.AprilTagMap
 import org.firstinspires.ftc.teamcode.utils.localization.EstimatorConfig
@@ -29,6 +31,15 @@ object LocalizationConstants {
         cameraYawOnTurret = RobotTransformations.TURRET_TO_LIMELIGHT_LENS.rotation.radians,
         cameraHeight = LimelightConstants.Mechanical.LIMELIGHT_LENS_HEIGHT.inches,
         cameraPitchUp = LimelightConstants.Mechanical.LIMELIGHT_PITCH_TO_HORIZONTAL.radians
+    )
+
+    val PEDRO_PATHING_CENTERED = FieldPresetParams(
+        name = "Pedro Pathing",
+        offsetX = -70.75,
+        offsetY = -70.75,
+        flipY = true,
+        reverseXY = false,
+        rotation = CanvasRotation.DEG_90,
     )
 
     const val TAG_HEIGHT_AT_LEVEL = 42.55  // tag center height with the hive level (never happens in a match)

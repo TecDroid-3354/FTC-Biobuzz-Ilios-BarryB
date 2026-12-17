@@ -4,16 +4,16 @@ import com.bylazar.configurables.annotations.Configurable
 import com.qualcomm.robotcore.eventloop.opmode.Disabled
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp
-import org.firstinspires.ftc.teamcode.utils.sensors.ColorSensorV3.Companion.rgbToHsv
-import org.firstinspires.ftc.teamcode.utils.sensors.Hsv
-import org.firstinspires.ftc.teamcode.utils.sensors.ColorSensorConfig
-import org.firstinspires.ftc.teamcode.utils.sensors.ColorSensorV3
-import org.firstinspires.ftc.teamcode.utils.sensors.DetectedColor
-import org.firstinspires.ftc.teamcode.utils.sensors.DetectedColor.NO_DETECTION
-import org.firstinspires.ftc.teamcode.utils.sensors.DetectedColor.RED
-import org.firstinspires.ftc.teamcode.utils.sensors.DetectedColor.BLUE
-import org.firstinspires.ftc.teamcode.utils.sensors.DetectedColor.YELLOW
-import org.firstinspires.ftc.teamcode.utils.sensors.HueRange
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.ColorSensorV3.Companion.rgbToHsv
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.Hsv
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.ColorSensorConfig
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.ColorSensorV3
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.DetectedColor
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.DetectedColor.NO_DETECTION
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.DetectedColor.RED
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.DetectedColor.BLUE
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.DetectedColor.YELLOW
+import org.firstinspires.ftc.teamcode.utils.devices.sensors.HueRange
 import java.util.Locale
 
 private const val SENSOR_NAME = "tcs"

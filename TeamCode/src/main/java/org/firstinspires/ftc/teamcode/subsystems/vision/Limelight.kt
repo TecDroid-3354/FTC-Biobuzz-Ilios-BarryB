@@ -29,6 +29,7 @@ class Limelight(
         limelight.setPollRateHz(LimelightConstants.Configuration.POLL_RATE_HZ)
         limelight.pipelineSwitch(LimelightConstants.Configuration.APRIL_TAG_PIPELINE)
     }
+
     override fun periodic() {
         if (isFilteringDisabled) return
 

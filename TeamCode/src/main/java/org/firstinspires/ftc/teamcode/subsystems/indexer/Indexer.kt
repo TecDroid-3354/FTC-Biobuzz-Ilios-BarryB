@@ -7,7 +7,6 @@ import com.seattlesolvers.solverslib.util.MathUtils
 import org.firstinspires.ftc.teamcode.constants.SubsystemConfigurableTargets
 import org.firstinspires.ftc.teamcode.constants.SubsystemPresetTargets
 import org.firstinspires.ftc.teamcode.utils.devices.OpMotorEx
-import org.firstinspires.ftc.teamcode.utils.units.AngularVelocity
 import java.util.function.BooleanSupplier
 
 class Indexer(private val hardwareMap: HardwareMap): SubsystemBase() {
@@ -38,38 +37,38 @@ class Indexer(private val hardwareMap: HardwareMap): SubsystemBase() {
     }
 
     /**
-     * Enables the rollers with the [SubsystemPresetTargets.INDEXER_PRESET_SHOOTING_RPM] value.
+     * Enables the rollers with the [SubsystemPresetTargets.INDEXER_PRESET_SHOOTING_POWER] value.
      * @return a [Runnable] which enables the rollers at the given velocity.
      */
     fun enableIndexerShootingVelocity(): Runnable {
         return {
-            indexerTargetVelocity = SubsystemPresetTargets.INDEXER_PRESET_SHOOTING_RPM
+            indexerTargetVelocity = SubsystemPresetTargets.INDEXER_PRESET_SHOOTING_POWER
 
-            indexerMotor.setPower(SubsystemPresetTargets.INDEXER_PRESET_SHOOTING_RPM)
+            indexerMotor.setPower(SubsystemPresetTargets.INDEXER_PRESET_SHOOTING_POWER)
         }
     }
 
     /**
-     * Enables the rollers with the [SubsystemPresetTargets.INDEXER_PRESET_IDLE_RPM] value.
+     * Enables the rollers with the [SubsystemPresetTargets.INDEXER_PRESET_IDLE_POWER] value.
      * @return a [Runnable] which enables the rollers with the given velocity.
      */
     fun enableIndexerIdleVelocity(): Runnable {
         return {
-            indexerTargetVelocity = SubsystemPresetTargets.INDEXER_PRESET_IDLE_RPM
+            indexerTargetVelocity = SubsystemPresetTargets.INDEXER_PRESET_IDLE_POWER
 
-            indexerMotor.setPower(SubsystemPresetTargets.INDEXER_PRESET_IDLE_RPM)
+            indexerMotor.setPower(SubsystemPresetTargets.INDEXER_PRESET_IDLE_POWER)
         }
     }
 
     /**
-     * Enables the rollers with the [SubsystemPresetTargets.INDEXER_PRESET_IDLE_RPM] value.
+     * Enables the rollers with the [SubsystemPresetTargets.INDEXER_PRESET_IDLE_POWER] value.
      * @return a [Runnable] which enables the rollers with the given velocity.
      */
     fun enableIndexerReversedVelocity(): Runnable {
         return {
-            indexerTargetVelocity = SubsystemPresetTargets.INDEXER_REVERSED_RPM
+            indexerTargetVelocity = SubsystemPresetTargets.INDEXER_REVERSED_POWER
 
-            indexerMotor.setPower(SubsystemPresetTargets.INDEXER_REVERSED_RPM)
+            indexerMotor.setPower(SubsystemPresetTargets.INDEXER_REVERSED_POWER)
         }
     }
 

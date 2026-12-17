@@ -7,14 +7,11 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Plain-Kotlin geometry used by the localization package. Nothing in here depends on the FTC SDK,
- * Pedro or SolversLib, so the whole package can be unit-tested on a PC.
- *
- * Frame convention used everywhere in this package (unless a name says otherwise):
+ * Plain-Kotlin geometry used by the localization package.
+ * Frame convention used in this package:
  *  - FIELD frame  : the standard FTC field frame (origin at field center). Heading is counter-clockwise positive.
  *  - ROBOT frame  : +x forward, +y left, origin at the robot's center (the point Pinpoint tracks).
  *  - Units        : inches and radians.
- * Convert to / from Pedro's coordinates ONLY at the boundary with [Pose.toPose2d] / [Pose2d.toPedroPose].
  */
 data class Vec2(val x: Double, val y: Double) {
     operator fun plus(o: Vec2) = Vec2(x + o.x, y + o.y)

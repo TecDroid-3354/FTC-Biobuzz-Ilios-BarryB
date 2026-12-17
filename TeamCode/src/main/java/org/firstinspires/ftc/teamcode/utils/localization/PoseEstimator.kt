@@ -51,7 +51,7 @@ data class EstimatorConfig(
     val beliefLimit: Double = 12.0,               // caps how sure we can be (log-likelihood ratio)
     val beliefStepLimit: Double = 4.0,             // caps how much one tag can move the belief
 
-    val maxCameraYawRate: Double = 2.0   // rad/s; set to Double.POSITIVE_INFINITY during the latency test
+    val maxCameraYawRate: Double = Double.POSITIVE_INFINITY   // rad/s; set to Double.POSITIVE_INFINITY during the latency test
 )
 
 class EstimatorStats {
@@ -63,7 +63,6 @@ class EstimatorStats {
     var lastMahalanobisSq = 0.0; internal set
     var lastHypothesisIndex = -1; internal set
     var fastTurnFrames = 0; internal set
-
 }
 
 /** Result of [PoseEstimator.diagnose]: what one tag says the robot position is, under each possible tag placement. */
