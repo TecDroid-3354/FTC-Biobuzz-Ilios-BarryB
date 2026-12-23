@@ -68,7 +68,7 @@ class Robot(
      * Initialize auto commands and set STARTING pose.
      */
     override fun initAuto(startingPose: Pose) {
-        superstructure.setTurretDefaultCommand()
+        //superstructure.setTurretDefaultCommand()
         superstructure.setPose(startingPose)
     }
 
@@ -89,7 +89,7 @@ class Robot(
             { if (panelsMode) panelsGamePad.leftStickX else controller.leftX },
             { if (panelsMode) panelsGamePad.rightStickX else controller.rightX },
         )
-        superstructure.setTurretDefaultCommand()
+        //superstructure.setTurretDefaultCommand()
 
         // Configure Control Bindings
         configureBindings()
@@ -145,47 +145,47 @@ class Robot(
     override fun configureBindings() {
 
         if (panelsMode) {
-            Trigger { panelsGamePad.r1 }
-                .whileTrue(superstructure.setIntakeSequence())
-                .onFalse(superstructure.setIntakeIdle())
-
-            Trigger { panelsGamePad.r2 > 0.5 }
-                .onTrue(superstructure.setScoringSequence())
-                .onFalse(superstructure.stopShootingSequence())
-
-            Trigger { panelsGamePad.l2 > 0.5 }
-                .onTrue(superstructure.setPresetScoringSequence())
-                .onFalse(superstructure.stopShootingSequence())
-
-            Trigger { panelsGamePad.circle }
-                .onTrue(superstructure.setTurretConfigurableAngle())
+//            Trigger { panelsGamePad.r1 }
+//                .whileTrue(superstructure.setIntakeSequence())
+//                .onFalse(superstructure.setIntakeIdle())
+//
+//            Trigger { panelsGamePad.r2 > 0.5 }
+//                .onTrue(superstructure.setScoringSequence())
+//                .onFalse(superstructure.stopShootingSequence())
+//
+//            Trigger { panelsGamePad.l2 > 0.5 }
+//                .onTrue(superstructure.setPresetScoringSequence())
+//                .onFalse(superstructure.stopShootingSequence())
+//
+//            Trigger { panelsGamePad.circle }
+//                .onTrue(superstructure.setTurretConfigurableAngle())
         } else {
-            controller.start()
-                .onTrue(superstructure.resetAllianceAccordingPose())
-
-            controller.dpadRight()
-                .whileTrue(superstructure.driveToRightPark())
-
-            controller.dpadLeft()
-                .whileTrue(superstructure.driveToLeftPark())
-
-            controller.dpadUp()
-                .onTrue(superstructure.toggleFlywheelEnabled())
-
-            controller.triangle()
-                .onTrue(superstructure.toggleDropDownBehavior())
-
-            controller.rightBumper()
-                .whileTrue(superstructure.setIntakeSequence())
-                .onFalse(superstructure.setIntakeIdle())
-
-            controller.rightTrigger()
-                .onTrue(superstructure.setScoringSequence())//.alongWith(superstructure.setControllerRumbleRepeated()))
-                .onFalse(superstructure.stopShootingSequence())//.alongWith(superstructure.stopControllerRumble()))
-
-            controller.leftTrigger()
-                .onTrue(superstructure.setPresetScoringSequence())//.alongWith(superstructure.setControllerRumbleRepeated()))
-                .onFalse(superstructure.stopShootingSequence())
+//            controller.start()
+//                .onTrue(superstructure.resetAllianceAccordingPose())
+//
+//            controller.dpadRight()
+//                .whileTrue(superstructure.driveToRightPark())
+//
+//            controller.dpadLeft()
+//                .whileTrue(superstructure.driveToLeftPark())
+//
+//            controller.dpadUp()
+//                .onTrue(superstructure.toggleFlywheelEnabled())
+//
+//            controller.triangle()
+//                .onTrue(superstructure.toggleDropDownBehavior())
+//
+//            controller.rightBumper()
+//                .whileTrue(superstructure.setIntakeSequence())
+//                .onFalse(superstructure.setIntakeIdle())
+//
+//            controller.rightTrigger()
+//                .onTrue(superstructure.setScoringSequence())//.alongWith(superstructure.setControllerRumbleRepeated()))
+//                .onFalse(superstructure.stopShootingSequence())//.alongWith(superstructure.stopControllerRumble()))
+//
+//            controller.leftTrigger()
+//                .onTrue(superstructure.setPresetScoringSequence())//.alongWith(superstructure.setControllerRumbleRepeated()))
+//                .onFalse(superstructure.stopShootingSequence())
         }
     }
 }

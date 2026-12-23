@@ -78,8 +78,6 @@ class PanelsFieldDrawer(val config: Config = Config()) {
     // Reflection handles, resolved at setup (and once per Follower class), never per draw.
     private var samplerClass: Class<*>? = null
     private var sampler: Method? = null
-    private var currentPathMethod: Method? = null
-    private var currentPathMethodClass: Class<*>? = null
     private var dynamicSource: Any? = null
 
     // ---------------------------------------------------------------- setup (allocation allowed here)
@@ -154,7 +152,7 @@ class PanelsFieldDrawer(val config: Config = Config()) {
     fun update(follower: Follower) {
         if (!due()) return
         val p = follower.pose()
-        val live: Any? = if (config.drawFollowerPath) currentPathOf(follower) else null
+        val live: Any? = if (config.drawFollowerPath) follower.currentPath() else null
         draw(p.x(), p.y(), p.heading(), live, skipThrottle = true)
     }
 
@@ -306,16 +304,5 @@ class PanelsFieldDrawer(val config: Config = Config()) {
         samplerClass = path.javaClass
         sampler = found
         return found
-    }
-
-    /** Follower.currentPath(), resolved once per Follower class. One reflective call per redraw when enabled. */
-    private fun currentPathOf(follower: Follower): Any? {
-        if (currentPathMethodClass !== follower.javaClass) {
-            currentPathMethodClass = follower.javaClass
-            currentPathMethod = follower.javaClass.methods.firstOrNull {
-                (it.name == "currentPath" || it.name == "getCurrentPath") && it.parameterCount == 0
-            }
-        }
-        return try { currentPathMethod?.invoke(follower) } catch (_: Throwable) { null }
     }
 }

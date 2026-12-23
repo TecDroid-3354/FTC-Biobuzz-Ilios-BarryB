@@ -19,13 +19,13 @@ import org.firstinspires.ftc.teamcode.utils.devices.sensors.CachedVoltageSensor
 import org.firstinspires.ftc.teamcode.utils.units.AngularVelocity
 import org.firstinspires.ftc.teamcode.utils.units.Distance
 import org.firstinspires.ftc.teamcode.utils.units.Time
-import org.firstinspires.ftc.teamcode.utils.units.Voltage
 import java.util.function.Supplier
 import kotlin.math.abs
 
 class Flywheel(private val hardwareMap: HardwareMap, private val voltageSensor: CachedVoltageSensor): SubsystemBase() {
 
-    private lateinit var flywheelMotor: OpMotorEx
+    private lateinit var flywheelLeadMotor: OpMotorEx
+    private lateinit var flywheelFollowerMotor: OpMotorEx
 
     // ------ Useful variables ------ //
     private var flywheelTargetVelocity: AngularVelocity = SubsystemPresetTargets.FLYWHEEL_IDLE_RPM
@@ -54,7 +54,7 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltageSensor: 
 
         // Retrieve target and raw rpm. Then add the difference of both times a constant to the filtered rpm
         val targetRPM = flywheelTargetVelocity.rpm
-        val rawVelocityRPM = flywheelMotor.getVelocity().get().rpm
+        val rawVelocityRPM = flywheelLeadMotor.getVelocity().get().rpm
         // Update the filtered rpm.
         flywheelFilteredRPM += FlywheelConstants.Control.ALPHA * (rawVelocityRPM - flywheelFilteredRPM)
         // Keep fresh the bang bang output and measurements to ensure a consistent atTarget detection
@@ -62,7 +62,7 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltageSensor: 
 
         if (abs(targetRPM - flywheelFilteredRPM) > FlywheelConstants.Control.CONTROLLER_SWITCH_TOLERANCE.rpm && flywheelFilteredRPM < targetRPM) {
             flywheelState = "Bang bang driven"
-            flywheelMotor.setPower(bangBangOutput * 0.95)
+            flywheelLeadMotor.setPower(bangBangOutput * 0.95)
         } else if (abs(targetRPM - flywheelFilteredRPM) <= FlywheelConstants.Control.CONTROLLER_SWITCH_TOLERANCE.rpm) {
             flywheelState = "Feedforward driven"
             val feedforward = flywheelFeedforward.calculate(targetRPM)
@@ -72,10 +72,11 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltageSensor: 
             val compensation = MathUtils.clamp(feedforward * voltageSensor.getCompensationScalar(), 0.0, 1.0)
 
             // Set power
-            flywheelMotor.setPower(compensation)
+            flywheelLeadMotor.setPower(compensation)
+            flywheelFollowerMotor.setPower(compensation)
         } else {
             flywheelState = "Off"
-            flywheelMotor.setPower(0.0)
+            flywheelLeadMotor.setPower(0.0)
         }
     }
 
@@ -154,7 +155,8 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltageSensor: 
     fun stopFlywheel(): Command {
         return InstantCommand({
             flywheelTargetVelocity = AngularVelocity(0.0)
-            flywheelMotor.stopMotor()
+            flywheelLeadMotor.stopMotor()
+            flywheelFollowerMotor.stopMotor()
         }, this)
     }
 
@@ -181,7 +183,7 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltageSensor: 
     }
 
     fun getRPMDrop(): AngularVelocity {
-        return flywheelTargetVelocity.minus(flywheelMotor.getVelocity().get())
+        return flywheelTargetVelocity.minus(flywheelLeadMotor.getVelocity().get())
     }
 
     /**
@@ -196,7 +198,8 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltageSensor: 
     // Logs useful values
     fun log(telemetry: TelemetryManager) {
         telemetry.addLine("Flywheel")
-        telemetry.addData("Flywheel Lead Motor Connected", flywheelMotor.getIsConnected().asBoolean)
+        telemetry.addData("Flywheel Lead Motor Connected", flywheelLeadMotor.getIsConnected().asBoolean)
+        telemetry.addData("Flywheel Follower Motor Connected", flywheelFollowerMotor.getIsConnected().asBoolean)
         telemetry.addData("Flywheel Target Velocity RPM", flywheelTargetVelocity.rpm)
         telemetry.addData("Flywheel Velocity RPM", flywheelFilteredRPM)
         telemetry.addData("Flywheel State", flywheelState)
@@ -205,8 +208,11 @@ class Flywheel(private val hardwareMap: HardwareMap, private val voltageSensor: 
 
     // Motor and interpolation configuration
     private fun configureMotors() {
-        flywheelMotor = OpMotorEx(hardwareMap, FlywheelConstants.Identification.FLYWHEEL_LEAD_MOTOR_ID)
-        flywheelMotor.applyConfigurationAndResetEncoder(FlywheelConstants.Configuration.leadMotorConfiguration)
+        flywheelLeadMotor = OpMotorEx(hardwareMap, FlywheelConstants.Identification.FLYWHEEL_LEAD_MOTOR_ID)
+        flywheelLeadMotor.applyConfigurationAndResetEncoder(FlywheelConstants.Configuration.motorsConfiguration)
+
+        flywheelFollowerMotor = OpMotorEx(hardwareMap, FlywheelConstants.Identification.FLYWHEEL_FOLLOWER_MOTOR_ID)
+        flywheelFollowerMotor.applyConfigurationAndResetEncoder(FlywheelConstants.Configuration.motorsConfiguration)
 
         bangBangController.setTolerance(SubsystemTolerances.FLYWHEEL_RPM_TOLERANCE.rpm)
 

@@ -45,18 +45,11 @@ class Turret(private val hardwareMap: HardwareMap): SubsystemBase() {
 
     /** Runs every cycle */
     override fun periodic() {
-        turretAngle = readEncoderAngle()
+        turretAngle = readEncoderAngle() * TurretConstants.Mechanical.GEAR_RATIO
 
         if (configurableTurretAngle.degrees.equals(SubsystemConfigurableTargets.TURRET_CONFIGURABLE_DEGREES).not()) {
             updateTurretConfigurableAngle(SubsystemConfigurableTargets.TURRET_CONFIGURABLE_DEGREES)
         }
-    }
-
-    private fun Angle.correctTurretZero(): Angle {
-        val bumpedAngle = this.plus(Angle.fromRadians(Math.PI))
-        val normalizedAngle = normalizeDegrees(bumpedAngle.degrees)
-
-        return Angle.fromDegrees(normalizedAngle)
     }
 
     /**
@@ -67,16 +60,16 @@ class Turret(private val hardwareMap: HardwareMap): SubsystemBase() {
     }
 
     /**
-     * Sets a new angle with the [SubsystemPresetTargets.TURRET_ZERO_ANGLE] value.
+     * Sets a new angle with the [SubsystemPresetTargets.TURRET_HOME_ANGLE] value.
      * @return a [Runnable] which sets the new turret angle.
      */
     fun setTurretZeroAngle(): Runnable {
         return {
             turretTargetAngle = SubsystemPresetTargets.TURRET_HOME_ANGLE
 
-            rightTurretServo.setServoPosition(SubsystemPresetTargets.TURRET_HOME_ANGLE.correctTurretZero(),
+            rightTurretServo.setServoPosition(SubsystemPresetTargets.TURRET_HOME_ANGLE,
                 SubsystemLimits.TURRET_ANGLE_LIMITS, TurretConstants.Mechanical.GEAR_RATIO)
-            leftTurretServo.setServoPosition(SubsystemPresetTargets.TURRET_HOME_ANGLE.correctTurretZero(),
+            leftTurretServo.setServoPosition(SubsystemPresetTargets.TURRET_HOME_ANGLE,
                 SubsystemLimits.TURRET_ANGLE_LIMITS, TurretConstants.Mechanical.GEAR_RATIO)
         }
     }
@@ -91,9 +84,9 @@ class Turret(private val hardwareMap: HardwareMap): SubsystemBase() {
                 SubsystemLimits.TURRET_ANGLE_LIMITS.endInclusive.degrees)
             turretTargetAngle = Angle.fromDegrees(clampedAngleDeg)
 
-            rightTurretServo.setServoPosition(configurableTurretAngle.correctTurretZero(),
+            rightTurretServo.setServoPosition(configurableTurretAngle,
                 SubsystemLimits.TURRET_ANGLE_LIMITS, TurretConstants.Mechanical.GEAR_RATIO)
-            leftTurretServo.setServoPosition(configurableTurretAngle.correctTurretZero(),
+            leftTurretServo.setServoPosition(configurableTurretAngle,
                 SubsystemLimits.TURRET_ANGLE_LIMITS, TurretConstants.Mechanical.GEAR_RATIO)
         }
     }
@@ -108,9 +101,9 @@ class Turret(private val hardwareMap: HardwareMap): SubsystemBase() {
                 SubsystemLimits.TURRET_ANGLE_LIMITS.endInclusive.degrees)
             turretTargetAngle = Angle.fromDegrees(clampedAngleDeg)
 
-            rightTurretServo.setServoPosition(turretCalculatedAngle.correctTurretZero(),
+            rightTurretServo.setServoPosition(turretCalculatedAngle,
                 SubsystemLimits.TURRET_ANGLE_LIMITS, TurretConstants.Mechanical.GEAR_RATIO)
-            leftTurretServo.setServoPosition(turretCalculatedAngle.correctTurretZero(),
+            leftTurretServo.setServoPosition(turretCalculatedAngle,
                 SubsystemLimits.TURRET_ANGLE_LIMITS, TurretConstants.Mechanical.GEAR_RATIO)
         }
     }
@@ -122,15 +115,31 @@ class Turret(private val hardwareMap: HardwareMap): SubsystemBase() {
         }, this)
     }
 
+    private fun getWrappedTurretAngleDeg(desiredNormalizedDeg: Double, currentTurretDeg: Double,
+        minDeg: Double, maxDeg: Double
+    ): Double {
+        var target = currentTurretDeg + normalizeDegrees(desiredNormalizedDeg - currentTurretDeg)
+        if (target > maxDeg && target - 360.0 >= minDeg) target -= 360.0
+        else if (target < minDeg && target + 360.0 <= maxDeg) target += 360.0
+        return MathUtils.clamp(target, minDeg, maxDeg)
+    }
+
     /**
      * Calculates the turret-relative target angle based on the chassis-relative target angle and the robot's heading.
      * @return the turret-relative target angle
      */
     private fun calculateTurretAngle(chassisRelativeTargetAngle: Rotation2d, chassisCurrentRotation: Rotation2d): Angle {
-        val turretTargetAngle = chassisRelativeTargetAngle.minus(chassisCurrentRotation)
-        val normalizedAngle = normalizeDegrees(turretTargetAngle.degrees)
+        val turretTargetAngle = (chassisRelativeTargetAngle.minus(chassisCurrentRotation)).degrees
+        val normalizedAngle = normalizeDegrees(turretTargetAngle)
 
-        return Angle.fromDegrees(normalizedAngle)
+        val wrappedAngle = getWrappedTurretAngleDeg(
+            normalizedAngle,
+            turretAngle.degrees,
+            SubsystemLimits.TURRET_ANGLE_LIMITS.start.degrees,
+            SubsystemLimits.TURRET_ANGLE_LIMITS.endInclusive.degrees
+        )
+
+        return Angle.fromDegrees(wrappedAngle)
     }
 
     /**

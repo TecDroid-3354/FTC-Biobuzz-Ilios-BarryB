@@ -12,7 +12,6 @@ object IntakeRollersConstants {
     
     object Identification {
         const val LEAD_INTAKE_ROLLERS_MOTOR_ID = "leadRollersMotor"
-        const val FOLLOWER_INTAKE_ROLLERS_MOTOR_ID = "followerRollersMotor"
     }
 
     object Control {
@@ -20,13 +19,12 @@ object IntakeRollersConstants {
     }
     
     object Mechanical {
-        const val GEAR_RATIO = 2.5
+        const val GEAR_RATIO = (80.0 / 30.0)
         val TARGET_VELOCITY_THRESHOLD = AngularVelocity.fromRpm(100.0)
     }
     
     object Configuration{
         private const val LEAD_INVERTED = false
-        private const val FOLLOWER_INVERTED = false
         private const val MAX_POWER = 1.0
         private val zeroPowerBehavior = Motor.ZeroPowerBehavior.FLOAT
         private val leadMotorGenericConfiguration = GenericMotorConfiguration()
@@ -34,18 +32,11 @@ object IntakeRollersConstants {
             .withInverted(LEAD_INVERTED)
             .withZeroPowerBehavior(zeroPowerBehavior)
 
-        private val followerMotorGenericConfiguration = leadMotorGenericConfiguration
-            .withInverted(FOLLOWER_INVERTED)
-
         private val motorPercentageModeConfiguration = MotorPercentageModeConfiguration()
             .withMaxPower(MAX_POWER)
 
         val leadMotorConfiguration = OpMotorExConfiguration()
             .withGenericMotorConfiguration(leadMotorGenericConfiguration)
-            .withControlModeConfiguration(motorPercentageModeConfiguration)
-
-        val followerMotorConfiguration = OpMotorExConfiguration()
-            .withGenericMotorConfiguration(followerMotorGenericConfiguration)
             .withControlModeConfiguration(motorPercentageModeConfiguration)
     }
 }

@@ -20,7 +20,7 @@ dependencies {
 
     // Pedro Pathing
     implementation 'com.pedropathing:revhub:3.0.2' // Library
-    implementation 'com.pedropathing:tuning:1.0.3' // Auto Tuning
+    implementation 'com.pedropathing:tuning:1.0.1' // Auto Tuning
 
     // Marrow
     implementation 'com.skeletonarmyftc.marrow:core:1.2.5'

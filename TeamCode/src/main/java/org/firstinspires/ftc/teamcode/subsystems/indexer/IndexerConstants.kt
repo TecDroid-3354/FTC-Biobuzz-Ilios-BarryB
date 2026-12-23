@@ -19,7 +19,7 @@ object IndexerConstants {
     }
 
     object Mechanical {
-        const val GEAR_RATIO = (54.0 / 18.0)
+        const val GEAR_RATIO = (60.0 / 30.0)
         val TARGET_VELOCITY_THRESHOLD = AngularVelocity.fromRpm(100.0)
     }
 

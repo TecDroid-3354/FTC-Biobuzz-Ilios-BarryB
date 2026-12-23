@@ -16,7 +16,7 @@ object TurretConstants {
     }
 
     object Mechanical {
-        const val GEAR_RATIO = 1.0
+        const val GEAR_RATIO = (27.0 / 44.0) * (24.0 / 41.0) * (75.0 / 45.0)
 
         val TURRET_ENCODER_ANGLE_OFFSET = Angle.fromDegrees(0.0)
 

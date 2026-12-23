@@ -12,10 +12,11 @@ object FlywheelConstants {
 
     object Identification {
         const val FLYWHEEL_LEAD_MOTOR_ID = "flywheelLeadMotor"
+        const val FLYWHEEL_FOLLOWER_MOTOR_ID = "flywheelFollowerMotor"
     }
 
     object Mechanical {
-        const val GEAR_RATIO = (50.0 / 30.0)
+        const val GEAR_RATIO = (75.0 / 50.0)
         val VELOCITY_TARGET_THRESHOLD = AngularVelocity.fromRpm(500.0)
     }
 
@@ -51,7 +52,7 @@ object FlywheelConstants {
         private val percentageModeConfiguration = MotorPercentageModeConfiguration()
             .withMaxPower(MAX_POWER)
 
-        val leadMotorConfiguration = OpMotorExConfiguration()
+        val motorsConfiguration = OpMotorExConfiguration()
             .withGenericMotorConfiguration(motorGenericConfiguration)
             .withControlModeConfiguration(percentageModeConfiguration)
     }

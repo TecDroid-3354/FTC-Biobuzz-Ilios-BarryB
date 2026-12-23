@@ -37,10 +37,10 @@ public class Constants {
                 c.frontRightName      .set(MecanumConstants.Identification.FRONT_RIGHT_MOTOR_NAME);
                 c.backRightName       .set(MecanumConstants.Identification.BACK_RIGHT_MOTOR_NAME);
 
-                c.frontLeftDirection  .set(DcMotorSimple.Direction.FORWARD);
-                c.backLeftDirection   .set(DcMotorSimple.Direction.REVERSE);
-                c.frontRightDirection .set(DcMotorSimple.Direction.FORWARD);
-                c.backRightDirection  .set(DcMotorSimple.Direction.REVERSE);
+                c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+                c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
+                c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+                c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
 
                 c.manualBrakeMode.set(MecanumConstants.Control.IS_BRAKE_MODE);
 
@@ -52,12 +52,12 @@ public class Constants {
             c -> {
                 c.name.set(MecanumConstants.Identification.PINPOINT_NAME);
                 c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-                c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
-                c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
+                c.xPodOffset.set(1.3781176589605377);
+                c.yPodOffset.set(-4.585421404500646);
+                c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+                c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
                 c.globalDistanceUnit.set(DistanceUnit.INCH);
                 c.offsetUnits.set(DistanceUnit.INCH);
-                c.xPodOffset.set(7.095777256282296);
-                c.yPodOffset.set(-0.9259914788674183);
             }
     );
 

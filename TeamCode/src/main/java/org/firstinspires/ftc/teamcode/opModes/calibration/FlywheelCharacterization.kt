@@ -8,17 +8,23 @@ import org.firstinspires.ftc.teamcode.utils.devices.OpMotorEx
 import kotlin.math.abs
 
 /**
- * Flywheel characterization: steps through open-loop power levels, waits for the
- * flywheel to settle, averages RPM and battery voltage, then fits
+ * Flywheel characterization for TWO motors with ONE encoder.
+ *
+ * Both motors receive the same power. RPM is read from the motor that has the encoder
+ * (set ENCODER_ON_FOLLOWER below). The fit
  *
  *      effectivePower = kS + kV * rpm        (effectivePower = power * batteryVolts / 12)
  *
- * with least squares. Paste kS and kV into FLYWHEEL_MOTOR_FEEDFORWARD.
+ * is therefore the feedforward for the PAIR, which is how the subsystem must drive them
+ * (same power on both motors). Paste kS and kV into FLYWHEEL_MOTOR_FEEDFORWARD.
  *
- * Controls:  A = start sequence | B = abort and stop motor
+ * Controls:  A = start sequence | B = abort and stop motors
  * Remove all pollen from the shooter and keep everything clear of the wheel.
+ *
+ * FIRST RUN: if the motors are inverted relative to each other they will fight and the wheel
+ * will barely spin. The OpMode checks for that at the first power step and aborts.
  */
-@TeleOp(name = "Flywheel Characterization", group = "Tuning")
+@TeleOp(name = "Flywheel Characterization (2 motors)", group = "Tuning")
 class FlywheelCharacterization : LinearOpMode() {
 
     private data class Sample(
@@ -34,18 +40,38 @@ class FlywheelCharacterization : LinearOpMode() {
     private data class Fit(val kS: Double, val kV: Double, val r2: Double, val points: Int)
 
     override fun runOpMode() {
-        val motor = OpMotorEx(hardwareMap, FlywheelConstants.Identification.FLYWHEEL_LEAD_MOTOR_ID)
-        motor.applyConfigurationAndResetEncoder(FlywheelConstants.Configuration.leadMotorConfiguration)
+        // Lead motor uses the same configuration as the subsystem.
+        val leadMotor = OpMotorEx(hardwareMap, FlywheelConstants.Identification.FLYWHEEL_LEAD_MOTOR_ID)
+        leadMotor.applyConfigurationAndResetEncoder(FlywheelConstants.Configuration.motorsConfiguration)
+
+        // Follower is configured here. Flip FOLLOWER_INVERTED if the motors fight each other.
+        val followerMotor = OpMotorEx(hardwareMap, FlywheelConstants.Identification.FLYWHEEL_FOLLOWER_MOTOR_ID)
+        followerMotor.applyConfigurationAndResetEncoder(FlywheelConstants.Configuration.motorsConfiguration)
+
+        // Only one encoder is connected: read RPM from the motor that has it.
+        val encoderMotor = if (ENCODER_ON_FOLLOWER) followerMotor else leadMotor
+
         val batterySensor = hardwareMap.voltageSensor.iterator().next()
 
-        // Motor direction/gear ratio come from the same configuration the subsystem uses,
-        // so RPM here is the RPM of the wheel. abs() guards against a negative sign convention.
-        fun readRpm(): Double = abs(motor.getVelocity().get().rpm)
+        fun readRpm(): Double = abs(encoderMotor.getVelocity().get().rpm)
+
+        fun setBothPower(p: Double) {
+            leadMotor.setPower(p)
+            followerMotor.setPower(p)
+        }
+
+        fun stopBoth() {
+            leadMotor.setPower(0.0)
+            followerMotor.setPower(0.0)
+            leadMotor.stopMotor()
+            followerMotor.stopMotor()
+        }
 
         val samples = mutableListOf<Sample>()
         var fit: Fit? = null
 
-        telemetry.addLine("Flywheel characterization ready")
+        telemetry.addLine("Flywheel characterization (2 motors) ready")
+        telemetry.addData("Encoder read from", if (ENCODER_ON_FOLLOWER) "FOLLOWER" else "LEAD")
         telemetry.addLine("Clear the shooter of pollen, then press A")
         telemetry.update()
 
@@ -59,23 +85,35 @@ class FlywheelCharacterization : LinearOpMode() {
         }
 
         var aborted = false
+        var abortReason = ""
 
         // Power sweep
         var power = START_POWER
+        var firstStep = true
         while (opModeIsActive() && !aborted && power <= END_POWER + 1e-9) {
-            motor.setPower(power)
+            setBothPower(power)
 
             // Settle
             val settleTimer = ElapsedTime()
             while (opModeIsActive() && settleTimer.seconds() < SETTLE_SECONDS) {
-                if (gamepad1.b) { aborted = true; break }
-                telemetry.addLine("Settling at power %.2f".format(power))
+                if (gamepad1.b) { aborted = true; abortReason = "B pressed"; break }
+                telemetry.addLine("Settling at power %.2f (both motors)".format(power))
                 telemetry.addData("RPM", "%.0f", readRpm())
                 telemetry.addData("Battery V", "%.2f", batterySensor.voltage)
                 telemetry.addData("Samples taken", samples.size)
                 telemetry.update()
             }
             if (aborted || !opModeIsActive()) break
+
+            // Direction sanity check: motors fighting each other => wheel barely spins
+            if (firstStep) {
+                firstStep = false
+                if (readRpm() < MIN_SANITY_RPM) {
+                    aborted = true
+                    abortReason = "RPM too low at %.2f power. Motors may be fighting: flip FOLLOWER_INVERTED, or check ENCODER_ON_FOLLOWER.".format(power)
+                    break
+                }
+            }
 
             // Sample
             var rpmSum = 0.0
@@ -85,14 +123,14 @@ class FlywheelCharacterization : LinearOpMode() {
             var count = 0
             val sampleTimer = ElapsedTime()
             while (opModeIsActive() && sampleTimer.seconds() < SAMPLE_SECONDS) {
-                if (gamepad1.b) { aborted = true; break }
+                if (gamepad1.b) { aborted = true; abortReason = "B pressed"; break }
                 val rpm = readRpm()
                 rpmSum += rpm
                 voltageSum += batterySensor.voltage
                 rpmMin = minOf(rpmMin, rpm)
                 rpmMax = maxOf(rpmMax, rpm)
                 count++
-                telemetry.addLine("Sampling at power %.2f".format(power))
+                telemetry.addLine("Sampling at power %.2f (both motors)".format(power))
                 telemetry.addData("RPM", "%.0f", rpm)
                 telemetry.update()
             }
@@ -108,8 +146,7 @@ class FlywheelCharacterization : LinearOpMode() {
             power += POWER_STEP
         }
 
-        motor.setPower(0.0)
-        motor.stopMotor()
+        stopBoth()
 
         if (!aborted && samples.size >= 2) {
             fit = fitLine(samples)
@@ -117,7 +154,7 @@ class FlywheelCharacterization : LinearOpMode() {
 
         // Results screen
         while (opModeIsActive()) {
-            telemetry.addLine(if (aborted) "ABORTED" else "DONE")
+            telemetry.addLine(if (aborted) "ABORTED: $abortReason" else "DONE")
             telemetry.addLine("--- Samples (power | V | RPM | spread) ---")
             for (s in samples) {
                 telemetry.addLine(
@@ -131,7 +168,7 @@ class FlywheelCharacterization : LinearOpMode() {
                 telemetry.addData("kV", "%.8f", fit.kV)
                 telemetry.addData("R^2", "%.4f", fit.r2)
                 telemetry.addData("Points used", fit.points)
-                telemetry.addLine("--- Predicted 12 V power ---")
+                telemetry.addLine("--- Predicted 12 V power (applies to BOTH motors) ---")
                 for (target in PREDICTION_RPMS) {
                     telemetry.addData("%.0f rpm".format(target), "%.3f", fit.kS + fit.kV * target)
                 }
@@ -175,6 +212,9 @@ class FlywheelCharacterization : LinearOpMode() {
     companion object {
         private const val NOMINAL_VOLTAGE = 12.0
 
+        /** true if the only connected encoder is on the follower motor's port. */
+        private const val ENCODER_ON_FOLLOWER = false
+
         // Sweep
         private const val START_POWER = 0.30
         private const val END_POWER = 0.80
@@ -184,10 +224,11 @@ class FlywheelCharacterization : LinearOpMode() {
         private const val SETTLE_SECONDS = 3.0
         private const val SAMPLE_SECONDS = 1.5
 
-        // Only fit around the RPM range you actually shoot at
-        private val MAX_THEORETICAL_RPM = 6000.0 / FlywheelConstants.Mechanical.GEAR_RATIO  // 3600
-        private val MIN_FIT_RPM = 0.15 * MAX_THEORETICAL_RPM    // ignore static-friction dead zone (~540)
-        private val MAX_FIT_RPM = 0.95 * MAX_THEORETICAL_RPM    // ignore the saturated top end (~3420)
+        // Derived from the gear ratio (about 3600 RPM theoretical for 6000 RPM motors at 50/30)
+        private val MAX_THEORETICAL_RPM = 6000.0 / FlywheelConstants.Mechanical.GEAR_RATIO
+        private val MIN_FIT_RPM = 0.15 * MAX_THEORETICAL_RPM    // ignore static-friction dead zone
+        private val MAX_FIT_RPM = 0.95 * MAX_THEORETICAL_RPM    // ignore the saturated top end
+        private val MIN_SANITY_RPM = 0.10 * MAX_THEORETICAL_RPM // below this at the first step = motors fighting
 
         // RPMs to print predicted holding power for (your LUT range)
         private val PREDICTION_RPMS = listOf(1740.0, 1765.0, 1790.0, 1810.0)

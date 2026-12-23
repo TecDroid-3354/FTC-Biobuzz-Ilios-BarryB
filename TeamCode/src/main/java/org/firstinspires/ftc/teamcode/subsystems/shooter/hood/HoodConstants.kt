@@ -18,7 +18,7 @@ object HoodConstants {
     }
 
     object Mechanical {
-        const val GEAR_RATIO = (26.0 / 85.0) * (182.0 / 20.0)
+        const val GEAR_RATIO = 1.0
         val TARGET_ANGLE_THRESHOLD = Angle.fromDegrees(2.0)
     }
 
@@ -33,7 +33,7 @@ object HoodConstants {
     object Configuration {
         private const val INVERTED = false
 
-        val range = Angle(0.0)..Angle.fromDegrees(25.0)
+        val range = Angle(0.0)..Angle.fromDegrees(15.0)
 
         val hoodServoConfiguration = ServoPositionModeConfiguration()
             .withInverted(INVERTED)

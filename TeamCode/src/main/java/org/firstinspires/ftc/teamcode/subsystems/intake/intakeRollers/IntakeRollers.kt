@@ -11,8 +11,7 @@ import java.util.function.BooleanSupplier
 
 class IntakeRollers(private val hardwareMap: HardwareMap): SubsystemBase() {
 
-    private lateinit var leadIntakeRollersMotor: OpMotorEx
-    private lateinit var followerIntakeRollersMotor: OpMotorEx
+    private lateinit var intakeRollersMotor: OpMotorEx
 
     private var intakeRollersTargetVelocity: Double = 0.0
 
@@ -43,8 +42,7 @@ class IntakeRollers(private val hardwareMap: HardwareMap): SubsystemBase() {
         return {
             intakeRollersTargetVelocity = SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_POWER
 
-            leadIntakeRollersMotor.setPower(SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_POWER)
-            followerIntakeRollersMotor.setPower(-SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_POWER)
+            intakeRollersMotor.setPower(SubsystemPresetTargets.INTAKE_ROLLERS_PRESET_POWER)
         }
     }
 
@@ -56,8 +54,7 @@ class IntakeRollers(private val hardwareMap: HardwareMap): SubsystemBase() {
         return {
             intakeRollersTargetVelocity = SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_POWER
 
-            leadIntakeRollersMotor.setPower(SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_POWER)
-            followerIntakeRollersMotor.setPower(-SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_POWER)
+            intakeRollersMotor.setPower(SubsystemPresetTargets.INTAKE_ROLLERS_REVERSED_POWER)
         }
     }
 
@@ -70,8 +67,7 @@ class IntakeRollers(private val hardwareMap: HardwareMap): SubsystemBase() {
             val clampedVelocityRPM = MathUtils.clamp(configurableIntakeRollersVelocity, 0.0, 1.0)
             intakeRollersTargetVelocity = clampedVelocityRPM
 
-            leadIntakeRollersMotor.setPower(intakeRollersTargetVelocity)
-            followerIntakeRollersMotor.setPower(-intakeRollersTargetVelocity)
+            intakeRollersMotor.setPower(intakeRollersTargetVelocity)
         }
     }
 
@@ -81,8 +77,7 @@ class IntakeRollers(private val hardwareMap: HardwareMap): SubsystemBase() {
     fun stopIntakeRollers(): Runnable {
         return Runnable {
             intakeRollersTargetVelocity = 0.0
-            leadIntakeRollersMotor.stopMotor()
-            followerIntakeRollersMotor.stopMotor()
+            intakeRollersMotor.stopMotor()
         }
     }
 
@@ -92,23 +87,19 @@ class IntakeRollers(private val hardwareMap: HardwareMap): SubsystemBase() {
     }
 
     fun getCurrentAboveThreshold(): BooleanSupplier {
-        return { IntakeRollersConstants.Control.POLLEN_INTAKE_CURRENT_THRESHOLD.amps < leadIntakeRollersMotor.getCurrent().asDouble }
+        return { IntakeRollersConstants.Control.POLLEN_INTAKE_CURRENT_THRESHOLD.amps < intakeRollersMotor.getCurrent().asDouble }
     }
 
     // Logs useful values
     fun log(telemetry: TelemetryManager) {
         telemetry.addLine("Intake Rollers")
-        telemetry.addData("Intake Rollers Velocity RPM", leadIntakeRollersMotor.getVelocity().get().rpm)
+        telemetry.addData("Intake Rollers Velocity RPM", intakeRollersMotor.getVelocity().get().rpm)
         telemetry.addData("Intake Rollers Target Velocity Power", intakeRollersTargetVelocity)
-        telemetry.addData("Lead Current", leadIntakeRollersMotor.getCurrent().asDouble)
-        telemetry.addData("Follower Current", followerIntakeRollersMotor.getCurrent().asDouble)
+        telemetry.addData("Lead Current", intakeRollersMotor.getCurrent().asDouble)
     }
 
     private fun configureMotors() {
-        leadIntakeRollersMotor = OpMotorEx(hardwareMap, IntakeRollersConstants.Identification.LEAD_INTAKE_ROLLERS_MOTOR_ID)
-        leadIntakeRollersMotor.applyConfigurationAndResetEncoder(IntakeRollersConstants.Configuration.leadMotorConfiguration)
-
-        followerIntakeRollersMotor = OpMotorEx(hardwareMap, IntakeRollersConstants.Identification.FOLLOWER_INTAKE_ROLLERS_MOTOR_ID)
-        followerIntakeRollersMotor.applyConfigurationAndResetEncoder(IntakeRollersConstants.Configuration.followerMotorConfiguration)
+        intakeRollersMotor = OpMotorEx(hardwareMap, IntakeRollersConstants.Identification.LEAD_INTAKE_ROLLERS_MOTOR_ID)
+        intakeRollersMotor.applyConfigurationAndResetEncoder(IntakeRollersConstants.Configuration.leadMotorConfiguration)
     }
 }

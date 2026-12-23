@@ -6,7 +6,6 @@ import com.pedropathing.follower.Follower
 import com.pedropathing.math.Pose
 import com.pedropathing.paths.Path
 import com.qualcomm.robotcore.hardware.HardwareMap
-import com.qualcomm.robotcore.hardware.VoltageSensor
 import com.seattlesolvers.solverslib.command.Command
 import com.seattlesolvers.solverslib.command.ConditionalCommand
 import com.seattlesolvers.solverslib.command.InstantCommand
@@ -24,7 +23,6 @@ import com.skeletonarmy.marrow.zones.PolygonZone
 import org.firstinspires.ftc.teamcode.autonomous.pedroPathing.Constants
 import org.firstinspires.ftc.teamcode.constants.DriveMultipliers
 import org.firstinspires.ftc.teamcode.constants.FieldTargets
-import org.firstinspires.ftc.teamcode.constants.LocalizationConstants
 import org.firstinspires.ftc.teamcode.constants.RobotDimensions
 import org.firstinspires.ftc.teamcode.constants.RobotTransformations
 import org.firstinspires.ftc.teamcode.constants.ScoringTargets
@@ -54,7 +52,6 @@ import org.firstinspires.ftc.teamcode.utils.extensions.whileTrue
 import org.firstinspires.ftc.teamcode.utils.localization.PoseEstimator
 import org.firstinspires.ftc.teamcode.utils.units.Distance
 import org.firstinspires.ftc.teamcode.utils.units.LinearVelocity
-import org.firstinspires.ftc.teamcode.utils.units.Voltage
 import java.util.function.BooleanSupplier
 import java.util.function.DoubleSupplier
 import kotlin.math.atan2
@@ -105,27 +102,27 @@ class Superstructure(
         // Follower Initialization
         follower = Constants.createFollower(hardwareMap)
         //Turret Initialization
-        turret = Turret(hardwareMap)
+        //turret = Turret(hardwareMap)
         // Pose Estimator intialization
-        poseEstimator = PoseEstimator(
-            LocalizationConstants.mount, LocalizationConstants.biobuzzAprilTagDynamicMap, LocalizationConstants.estimatorConfig
-        )
+        //poseEstimator = PoseEstimator(
+        //    LocalizationConstants.mount, LocalizationConstants.biobuzzAprilTagDynamicMap, LocalizationConstants.estimatorConfig
+        //)
         // Mecanum Initialization
-        mecanum = Mecanum(follower, controller, alliance, poseEstimator) { turret.getTurretAbsoluteAngle() }
+        mecanum = Mecanum(follower, controller, alliance)//, poseEstimator) { turret.getTurretAbsoluteAngle() }
         // Flower Dropdown Initialization
-        flowerDropDown = FlowerDropDown(hardwareMap)
+        //flowerDropDown = FlowerDropDown(hardwareMap)
         // Intake Rollers Initialization
-        intakeRollers = IntakeRollers(hardwareMap)
+        //intakeRollers = IntakeRollers(hardwareMap)
         // Indexer Initialization
-        indexer = Indexer(hardwareMap) //{ Voltage.fromVolts(voltageSensor.voltage) }
+        //indexer = Indexer(hardwareMap) //{ Voltage.fromVolts(voltageSensor.voltage) }
         // Hood Initialization
-        hood = Hood(hardwareMap)
+        //hood = Hood(hardwareMap)
         // Flywheel Initialization
-        flywheel = Flywheel(hardwareMap, voltageSensor)
+        //flywheel = Flywheel(hardwareMap, voltageSensor)
         // Flywheel hard stop initialization
-        flywheelHardStop = FlywheelHardStop(hardwareMap)
+        //flywheelHardStop = FlywheelHardStop(hardwareMap)
         // Limelight initialization
-        limelight = Limelight(hardwareMap, mecanum, mecanum.isFilterDisabled)
+        //limelight = Limelight(hardwareMap, mecanum, mecanum.isFilterDisabled)
     }
 
     override fun periodic() {
@@ -835,9 +832,9 @@ class Superstructure(
         telemetryM.addData("Target X", scoringTarget.x())
         telemetryM.addData("Target Y", scoringTarget.y())
         telemetryM.addData("Distance to target", turretDistanceToTarget.meters)
-        telemetryM.addData("Accepted tags", poseEstimator.stats.acceptedTags)
-        telemetryM.addData("Ambiguous tags", poseEstimator.stats.ambiguousTags)
-        telemetryM.addData("Fast turn tags", poseEstimator.stats.fastTurnFrames)
+//        telemetryM.addData("Accepted tags", poseEstimator.stats.acceptedTags)
+//        telemetryM.addData("Ambiguous tags", poseEstimator.stats.ambiguousTags)
+//        telemetryM.addData("Fast turn tags", poseEstimator.stats.fastTurnFrames)
         PoseStorage.autonomousEndPose?.let { telemetryM.addData("End Pose", it) }
     }
 }
